@@ -113,7 +113,8 @@ module.exports = {
           gameId: gameId,
           teamA: logEntry.team1,
           teamB: logEntry.team2,
-          map: logEntry.mapName || 'Unknown'
+          map: logEntry.mapName || 'Unknown',
+          queueType: logEntry.queueType
         };
       } else {
         isAllRank = isAllRankQueue(match.voiceChannelId);
@@ -154,6 +155,7 @@ module.exports = {
       const losers = winningTeam === 'team1' ? team2 : team1;
       const allPlayerIds = [...winners, ...losers];
       const isDoubles = String(match.queueType || '').startsWith('2v2');
+      const isUnranked = String(match.queueType || '').startsWith('2v2_UR_');
 
       let topKillerDisplayNames = topKillerUsernameRaw ? topKillerUsernameRaw.split(',').map(s => s.trim()) : [];
       let winBedbreakerDisplayName = winBedbreakerUsername;
@@ -180,17 +182,19 @@ module.exports = {
         if (isWinBreaker) winBedbreakerDisplayName = member.displayName;
         if (isLoseBreaker) loseBedbreakerDisplayName = member.displayName;
 
-        if (isWinner) {
-          await player.win(gameId, isTopKiller, isWinBreaker);
-        } else {
-          await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+        if (!isUnranked) {
+          if (isWinner) {
+            await player.win(gameId, isTopKiller, isWinBreaker);
+          } else {
+            await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+          }
+
+          if (isTopKiller) await player.addTopKill();
+          if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
+
+          await player.addRecentGame(gameId);
+          await player.save();
         }
-
-        if (isTopKiller) await player.addTopKill();
-        if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
-
-        await player.addRecentGame(gameId);
-        await player.save();
 
         results.push({
           name: player.username,
@@ -258,15 +262,15 @@ module.exports = {
 
         if (attachment) {
           await scoringChannel.send({
-            content: allPlayerIds.map(id => `<@${id}>`).join(' ') || undefined,
+            content: `${isUnranked ? 'Unranked • No ranked Elo or stats changed.\n' : ''}${allPlayerIds.map(id => `<@${id}>`).join(' ')}` || undefined,
             files: [attachment]
           }).catch(() => {});
         } else {
           await scoringChannel.send({
-            content: allPlayerIds.map(id => `<@${id}>`).join(' ') || undefined,
+            content: `${isUnranked ? 'Unranked • No ranked Elo or stats changed.\n' : ''}${allPlayerIds.map(id => `<@${id}>`).join(' ')}` || undefined,
             embeds: [
               new EmbedBuilder()
-                .setTitle(`📊 Game #${gameId} — ELO Summary`)
+                .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'}`)
                 .setDescription(description)
                 .setColor(0x3498db)
                 .setTimestamp()

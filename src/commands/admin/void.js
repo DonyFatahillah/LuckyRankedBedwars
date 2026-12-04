@@ -104,6 +104,7 @@ module.exports = {
       match = await getMatchLog(gameId);
     }
 
+    const isUnranked = String(match.queueType || '').startsWith('2v2_UR_');
     const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
     let removedFromActive = false;
 
@@ -176,13 +177,14 @@ module.exports = {
         const isMvp = mvpNames.includes(member.displayName.toLowerCase());
         const isBedbreaker = winBedbreakerNames.includes(member.displayName.toLowerCase()) || loseBedbreakerNames.includes(member.displayName.toLowerCase());
 
-        if (isWinner) {
+        // Unranked results never awarded ranked Elo, so there is nothing to revert.
+        if (!isUnranked && isWinner) {
           const winGain = player.getWinGain();
           const mvpBonus = isMvp ? player.getMvpBonus() : 0;
           const bedBonus = isBedbreaker ? 5 : 0;
           const totalGain = winGain + mvpBonus + bedBonus;
           await player.setElo(Math.max(0, oldElo - totalGain));
-        } else {
+        } else if (!isUnranked) {
           const lossPenalty = player.getLossPenalty();
           const mvpBonus = isMvp ? player.getMvpBonus() : 0;
           const bedBonus = isBedbreaker ? 5 : 0;
@@ -222,7 +224,7 @@ module.exports = {
         }
 
         const embed = new EmbedBuilder()
-          .setTitle(`📊 Game #${gameId} — ELO Reverted`)
+          .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Match Voided' : 'ELO Reverted'}`)
           .setDescription(`**Reason:** ${reason}\n\n__**Players:**__\n${results.map(r => `**${r.nickname}** — \`${r.oldElo}\` ➝ \`${r.newElo}\``).join('\n')}`)
           .setColor(0xe74c3c)
           .setTimestamp();
@@ -248,7 +250,7 @@ module.exports = {
 
     try {
       await interaction.editReply({
-        content: `✅ Match ${gameId} has been voided.${removedFromActive ? '' : ' (ELO reverted)'}`,
+        content: `✅ Match ${gameId} has been voided.${isUnranked ? ' (Unranked — no ranked stats changed)' : removedFromActive ? '' : ' (ELO reverted)'}`,
         ephemeral: true
       });
     } catch (err) {

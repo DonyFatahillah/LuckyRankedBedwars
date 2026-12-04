@@ -129,7 +129,7 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
-for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS']) {
+for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_UR_CROSS']) {
   test(`auto-confirm passes ${mode} match stats to the image and normalizes teamA winner`, async () => {
     let imageResults;
     const players = new Map(['One', 'Two'].map((name, i) => [String(i), {
@@ -149,7 +149,8 @@ for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS']) {
       './EloRank': { getRankByElo: () => ({ name: 'TestRank' }) },
       './scoreImage': { generateScoreImage: async (id, winner, results) => { imageResults = results; return {}; } }
     });
-    const scoring = { send: async () => {} };
+    let summary;
+    const scoring = { send: async payload => { summary = payload; } };
     let fetches = 0;
     const guild = {
       id: 'guild', members: { fetch: async id => ({ id }) },
@@ -165,6 +166,10 @@ for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS']) {
     assert.equal(winner.result, '🏆 Win');
     assert.equal(winner.kills, 8);
     assert.equal(winner.diamonds, 12);
+    if (mode.startsWith('2v2_UR_')) {
+      assert.match(summary.content, /Unranked/);
+      for (const result of imageResults) assert.equal(result.newElo, result.oldElo);
+    }
     assert.equal(imageResults.find(p => p.username === 'Two').kills, null);
   });
 }

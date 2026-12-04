@@ -407,7 +407,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
 
   const hex = generateHexCode();
   const eloQueue = options.eloQueue;
-  // Doubles debug queues override the published queueType (e.g. "2v2_CROSS", "2v2_SIDE")
+  // Doubles queues override the published queueType (including ranked/debug and unranked layouts)
   // so the Minecraft plugin knows which map layout / team colors to use.
   const queueType = eloQueue?.redisQueueType || `${teamSize}v${teamSize}`;
   const usePlayerPicking = eloQueue && eloQueues.isPlayerPicking(eloQueue.voiceChannelId);

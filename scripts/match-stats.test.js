@@ -27,6 +27,7 @@ function createHarness(mode, payloadMode = mode) {
   const cache = new Map();
   const mongo = new Map();
   const writes = [];
+  const completed = { deleted: [], statuses: [], embeds: [] };
   const members = new Map(['Alice', 'Bob'].map((name, i) => [String(i), {
     id: String(i), user: { username: name }, displayName: name,
     roles: { cache: new Set() }, setNickname: async () => {}
@@ -58,13 +59,17 @@ function createHarness(mode, payloadMode = mode) {
       getActiveGames: async () => ['ABC', 'DEF'].map(gameId => ({
         gameId, teamA: ['0'], teamB: ['1'], queueType: mode
       })),
-      deleteActiveGame() {}
+      deleteActiveGame: id => { completed.deleted.push(id); }
     },
     '../models/Player': Player,
     '../config/eloQueues': { isAllRankQueue: () => false },
     './scoreStats': scoreStats,
     './EloRank': {},
-    './matchLogger': { getLogs: () => ({}), updateMatchStatus() {}, editLogEmbed: async () => {} }
+    './matchLogger': {
+      getLogs: () => ({}),
+      updateMatchStatus: (...args) => { completed.statuses.push(args); },
+      editLogEmbed: async (...args) => { completed.embeds.push(args); }
+    }
   });
   const guild = {
     id: 'guild', members: { fetch: async id => members.get(id) },
@@ -76,7 +81,7 @@ function createHarness(mode, payloadMode = mode) {
     ...Object.fromEntries(FIELDS.map(field => [`${prefix}${field}`, COUNTS[field]]))
   }));
   return {
-    Player, members, cache, mongo, writes, players,
+    Player, members, cache, mongo, writes, players, completed,
     confirm: (gameId = 'ABC', reports = players) => autoConfirm({}, guild, gameId, {
       winner: 'teamA', topKiller: ['Alice'], winBedbreaker: 'Alice', loseBedbreaker: null,
       queueType: payloadMode, players: reports
@@ -111,6 +116,31 @@ for (const mode of ['3v3', '4v4', '2v2_SIDE', '2v2_CROSS']) {
     assert.equal(harness.mongo.get('1').winstreak, 0);
   });
 }
+
+for (const mode of ['2v2_UR_SIDE', '2v2_UR_CROSS']) {
+  test(`${mode} confirms and cleans up without saving ranked stats or Elo`, async () => {
+    const harness = createHarness(mode);
+    const before = JSON.stringify([...harness.mongo]);
+    await harness.confirm();
+    await harness.confirm('DEF');
+    assert.equal(harness.writes.length, 0);
+    assert.equal(JSON.stringify([...harness.mongo]), before);
+    assert.deepEqual(harness.completed.deleted, ['ABC', 'DEF']);
+    assert.deepEqual(harness.completed.statuses.map(args => Array.from(args)), [
+      ['ABC', 'confirmed', 'team1'], ['DEF', 'confirmed', 'team1']
+    ]);
+    assert.equal(harness.completed.embeds.length, 6);
+  });
+}
+
+test('active unranked type wins over ranked payload and unranked payload is a fallback', async () => {
+  for (const [mode, payload] of [['2v2_UR_SIDE', '2v2_SIDE'], [undefined, '2v2_UR_CROSS']]) {
+    const harness = createHarness(mode, payload);
+    await harness.confirm();
+    assert.equal(harness.writes.length, 0);
+    assert.equal(harness.completed.deleted.length, 1);
+  }
+});
 
 test('active match mode takes precedence, with payload mode as fallback', async () => {
   for (const mode of ['2v2_SIDE', undefined]) {

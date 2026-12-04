@@ -29,7 +29,9 @@ function loadModule(relativePath, mocks = {}, env = {}) {
 
 const DEBUG_ENV = {
   QUEUE_2V2_CROSS_DEBUG_VOICE_ID: 'ch-cross',
-  QUEUE_2V2_SIDE_DEBUG_VOICE_ID: 'ch-side'
+  QUEUE_2V2_SIDE_DEBUG_VOICE_ID: 'ch-side',
+  QUEUE_2V2_UR_CROSS_VOICE_ID: 'ch-ur-cross',
+  QUEUE_2V2_UR_SIDE_VOICE_ID: 'ch-ur-side'
 };
 
 test('both doubles queues disable team drafting but keep arena voting', () => {
@@ -45,6 +47,32 @@ test('both doubles queues disable team drafting but keep arena voting', () => {
     assert.equal(queues.isAllRankQueue(channelId), true);
   }
 });
+
+for (const [queueType, channelId] of [['2v2_UR_CROSS', 'ch-ur-cross'], ['2v2_UR_SIDE', 'ch-ur-side']]) {
+  test(`${queueType} is an all-Elo unranked queue with automatic teams and voting`, async () => {
+    const queues = loadModule('src/config/eloQueues.js', {}, DEBUG_ENV);
+    const config = queues.find(queue => queue.redisQueueType === queueType);
+    assert.equal(config.type, '2v2');
+    assert.equal(config.voiceChannelId, channelId);
+    assert.equal(config.isUnranked, true);
+    assert.equal(config.isDebug, undefined);
+    assert.equal(config.minElo, 0);
+    assert.equal(config.maxElo, Infinity);
+    assert.equal(queues.isPlayerPicking(channelId), false);
+    assert.equal(queues.isArenaPicking(channelId), true);
+    const { manager, guild, members, captured } = createMatchHarness({ arena: true });
+    await manager.createMatch(guild, members, 2, { eloQueue: config });
+    const game = captured.saved[0];
+    assert.equal(game.queueType, queueType);
+    assert.equal(game.status, 'voting');
+    assert.equal(game.teamA.length, 2);
+    assert.equal(game.teamB.length, 2);
+    assert.equal(game.isPlayerPicking, false);
+    assert.equal(game.rules.format, '2v2');
+    assert.equal(captured.voting.length, 1);
+    assert.equal(captured.published.length, 0);
+  });
+}
 
 test('queue2v2 requires four players and forwards the layout config', async () => {
   const calls = [];
@@ -104,7 +132,7 @@ function createMatchHarness({ picking = false, arena = picking, party = false } 
   return { manager, guild, members, captured };
 }
 
-for (const layout of ['2v2_CROSS', '2v2_SIDE']) {
+for (const layout of ['2v2_CROSS', '2v2_SIDE', '2v2_UR_CROSS', '2v2_UR_SIDE']) {
   test(`${layout} starts in drafting phase and does not publish before voting`, async () => {
     const { manager, guild, members, captured } = createMatchHarness({ picking: true });
     await manager.createMatch(guild, members, 2, { eloQueue: { redisQueueType: layout, voiceChannelId: 'q' } });
@@ -219,7 +247,7 @@ test('finishing the 2v2 draft makes two teams of two and starts map voting', asy
   assert.equal(game.status, 'voting');
 });
 
-for (const queueType of ['2v2_CROSS', '2v2_SIDE', '2v2', '3v3', '4v4']) {
+for (const queueType of ['2v2_CROSS', '2v2_SIDE', '2v2_UR_CROSS', '2v2_UR_SIDE', '2v2', '3v3', '4v4']) {
   test(`${queueType} voting requests the correct map pool`, async () => {
     let requestedMode;
     let options;
@@ -241,7 +269,7 @@ for (const queueType of ['2v2_CROSS', '2v2_SIDE', '2v2', '3v3', '4v4']) {
   });
 }
 
-for (const queueType of ['2v2_CROSS', '2v2_SIDE', '2v2', '3v3', '4v4']) {
+for (const queueType of ['2v2_CROSS', '2v2_SIDE', '2v2_UR_CROSS', '2v2_UR_SIDE', '2v2', '3v3', '4v4']) {
   test(`${queueType} publishes the voted map with the correct arena prefix`, async () => {
     let published;
     const handlers = {};

@@ -90,6 +90,29 @@ module.exports = [
     isPlayerPicking: false,
     isArenaPicking: true
   },
+  // Unranked doubles share the doubles maps, rules, parties, and arena voting.
+  {
+    range: [0, Infinity],
+    type: '2v2',
+    redisQueueType: '2v2_UR_CROSS',
+    minElo: 0,
+    maxElo: Infinity,
+    voiceChannelId: process.env.QUEUE_2V2_UR_CROSS_VOICE_ID,
+    isUnranked: true,
+    isPlayerPicking: false,
+    isArenaPicking: true
+  },
+  {
+    range: [0, Infinity],
+    type: '2v2',
+    redisQueueType: '2v2_UR_SIDE',
+    minElo: 0,
+    maxElo: Infinity,
+    voiceChannelId: process.env.QUEUE_2V2_UR_SIDE_VOICE_ID,
+    isUnranked: true,
+    isPlayerPicking: false,
+    isArenaPicking: true
+  },
   ];
 
 function isAllRankQueue(channelId) {

@@ -62,6 +62,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
   const isAllRank = isAllRankQueue(match.voiceChannelId);
   const queueType = match.queueType || options.queueType;
   const isDoubles = String(queueType || '').startsWith('2v2');
+  const isUnranked = String(queueType || '').startsWith('2v2_UR_');
   const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
   const allPlayerIds = [...teams[0], ...teams[1]];
   
@@ -130,19 +131,21 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
 
       const matchStats = getMatchStats(options.players, player.ingameUsername || player.username,
         queueType, teams[0].includes(id) ? 'teamA' : 'teamB');
-      player.addMatchStats(matchStats, isDoubles);
+      if (!isUnranked) {
+        player.addMatchStats(matchStats, isDoubles);
 
-      if (isWinner) {
-        await player.win(gameId, isTopKiller, isWinBreaker);
-      } else {
-        await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+        if (isWinner) {
+          await player.win(gameId, isTopKiller, isWinBreaker);
+        } else {
+          await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+        }
+
+        if (isTopKiller) await player.addTopKill();
+        if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
+
+        await player.addRecentGame(gameId);
+        await player.save();
       }
-
-      if (isTopKiller) await player.addTopKill();
-      if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
-
-      await player.addRecentGame(gameId);
-      await player.save();
 
       results.push({
         username: player.username,
@@ -176,7 +179,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
         .map(formatPlayerLine).join('\n\n');
 
       const embedData = {
-          title: `📊 Game #${gameId} — ELO Summary`,
+          title: `📊 Game #${gameId} — ${isUnranked ? 'Unranked Results (no ranked stats changed)' : 'ELO Summary'}`,
           description: [
             `⭐ **MVP:** **${mvpUsernames.length > 0 ? mvpUsernames.join(', ') : (Array.isArray(topKiller) ? topKiller.join(', ') : topKiller)}**`,
             `🔨 **Winning Bedbreaker:** **${winBedUsername}**`,
@@ -205,12 +208,12 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
 
       if (attachment) {
         await scoringChannel.send({
-          content: allPlayerIds.map(id => `<@${id}>`).join(' '),
+          content: `${isUnranked ? 'Unranked • No ranked Elo or stats changed.\n' : ''}${allPlayerIds.map(id => `<@${id}>`).join(' ')}`,
           files: [attachment]
         });
       } else {
         await scoringChannel.send({
-          content: allPlayerIds.map(id => `<@${id}>`).join(' '),
+          content: `${isUnranked ? 'Unranked • No ranked Elo or stats changed.\n' : ''}${allPlayerIds.map(id => `<@${id}>`).join(' ')}`,
           embeds: [embedData]
         });
       }

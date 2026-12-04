@@ -71,6 +71,7 @@ module.exports = {
       });
     }
 
+    const isUnranked = String(logEntry.queueType || '').startsWith('2v2_UR_');
     const guild = interaction.guild;
     const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
     const confirmedBy = `<@${interaction.user.id}>`;
@@ -94,18 +95,20 @@ module.exports = {
         const player = await Player.load(member);
 
         // Restore oldElo if exists in logs
-        const oldElo = logEntry.players?.[member.id]?.oldElo ?? player.elo;
-        player.elo = oldElo;
+        const oldElo = isUnranked ? player.elo : (logEntry.players?.[member.id]?.oldElo ?? player.elo);
+        if (!isUnranked) player.elo = oldElo;
 
         const isWinner = winnerIds.includes(member.id);
         const isMvp = mvpNames.includes(player.username.toLowerCase());
         const isWinBreaker = winBedbreakerName === player.username.toLowerCase();
         const isLoseBreaker = loseBedbreakerName === player.username.toLowerCase();
 
-        if (isWinner) await player.win(gameId, isMvp, isWinBreaker);
-        else await player.lose(gameId, isMvp, isLoseBreaker);
+        if (!isUnranked) {
+          if (isWinner) await player.win(gameId, isMvp, isWinBreaker);
+          else await player.lose(gameId, isMvp, isLoseBreaker);
 
-        await player.save();
+          await player.save();
+        }
 
         results.push({
           nickname: member.displayName,
@@ -143,7 +146,7 @@ module.exports = {
       await scoringChannel.send({
         embeds: [
           new EmbedBuilder()
-            .setTitle(`📊 Game #${gameId} — ELO Summary (Edited)`)
+            .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'} (Edited)`)
             .setDescription(description)
             .setColor(0x3498db)
             .setTimestamp()
@@ -165,7 +168,7 @@ module.exports = {
     }
 
     return interaction.editReply({
-      content: `✅ Match #${gameId} confirmation updated with correct ELO summary.`,
+      content: `✅ Match #${gameId} confirmation updated${isUnranked ? ' (Unranked — no ranked stats changed)' : ' with correct ELO summary'}.`,
     });
   },
 
