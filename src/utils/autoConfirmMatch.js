@@ -114,7 +114,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
 
     try {
       const player = await Player.load(member);
-      const oldElo = player.elo;
+      const oldElo = isDoubles ? player.double_elo : player.elo;
 
       const isWinner = winners.includes(id);
       const uname = player.username.toLowerCase();
@@ -135,12 +135,13 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
         player.addMatchStats(matchStats, isDoubles);
 
         if (isWinner) {
-          await player.win(gameId, isTopKiller, isWinBreaker);
+          await player.win(gameId, isTopKiller, isWinBreaker, isDoubles);
         } else {
-          await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+          await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker, isDoubles);
         }
 
-        if (isTopKiller) await player.addTopKill();
+        // Doubles MVPs receive the Elo bonus, but have no separate stored counter.
+        if (isTopKiller && !isDoubles) await player.addTopKill();
         if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
 
         await player.addRecentGame(gameId);
@@ -153,7 +154,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
         name: player.username,
         result: isWinner ? '🏆 Win' : '❌ Loss',
         oldElo,
-        newElo: player.elo,
+        newElo: isDoubles ? player.double_elo : player.elo,
         ...matchStats
       });
     } catch (err) {

@@ -71,6 +71,8 @@ module.exports = {
       });
     }
 
+    const isDoubles = String(logEntry.queueType || '').startsWith('2v2');
+    const eloField = isDoubles ? 'double_elo' : 'elo';
     const isUnranked = String(logEntry.queueType || '').startsWith('2v2_UR_');
     const guild = interaction.guild;
     const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
@@ -95,8 +97,8 @@ module.exports = {
         const player = await Player.load(member);
 
         // Restore oldElo if exists in logs
-        const oldElo = isUnranked ? player.elo : (logEntry.players?.[member.id]?.oldElo ?? player.elo);
-        if (!isUnranked) player.elo = oldElo;
+        const oldElo = isUnranked ? player[eloField] : (logEntry.players?.[member.id]?.oldElo ?? player[eloField]);
+        if (!isUnranked) player[eloField] = oldElo;
 
         const isWinner = winnerIds.includes(member.id);
         const isMvp = mvpNames.includes(player.username.toLowerCase());
@@ -104,8 +106,8 @@ module.exports = {
         const isLoseBreaker = loseBedbreakerName === player.username.toLowerCase();
 
         if (!isUnranked) {
-          if (isWinner) await player.win(gameId, isMvp, isWinBreaker);
-          else await player.lose(gameId, isMvp, isLoseBreaker);
+          if (isWinner) await player.win(gameId, isMvp, isWinBreaker, isDoubles);
+          else await player.lose(gameId, isMvp, isLoseBreaker, isDoubles);
 
           await player.save();
         }
@@ -113,7 +115,7 @@ module.exports = {
         results.push({
           nickname: member.displayName,
           oldElo,
-          newElo: player.elo,
+          newElo: player[eloField],
           isWinner
         });
       } catch (err) {

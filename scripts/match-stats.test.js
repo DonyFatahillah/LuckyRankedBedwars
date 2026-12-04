@@ -34,7 +34,9 @@ function createHarness(mode, payloadMode = mode) {
   }]));
   for (const [id, member] of members) {
     mongo.set(id, {
-      ingameUsername: member.user.username, wins: 2, losses: 1, winstreak: 2,
+      ingameUsername: member.user.username, elo: 900, wins: 2, losses: 1, winstreak: 2,
+      mvps: 7, bedsBroken: 4, double_elo: 100, double_wins: 3, double_losses: 2,
+      double_winstreaks: 1, double_bedsbroken: 8,
       ...Object.fromEntries(FIELDS.flatMap(field => [[field, 10], [`double_${field}`, 100]]))
     });
   }
@@ -89,7 +91,7 @@ function createHarness(mode, payloadMode = mode) {
   };
 }
 
-for (const mode of ['3v3', '4v4', '2v2_SIDE', '2v2_CROSS']) {
+for (const mode of ['3v3', '4v4', '2v2', '2v2_SIDE', '2v2_CROSS']) {
   test(`${mode} accumulates all six counts for winners and losers in MongoDB and Redis`, async () => {
     const harness = createHarness(mode);
     await harness.confirm();
@@ -110,10 +112,25 @@ for (const mode of ['3v3', '4v4', '2v2_SIDE', '2v2_CROSS']) {
       const field = doubles ? 'double_kills' : 'kills';
       assert.equal(first[field], (doubles ? 100 : 10) + COUNTS.kills);
     }
-    assert.equal(harness.mongo.get('0').wins, 4);
-    assert.equal(harness.mongo.get('0').winstreak, 4);
-    assert.equal(harness.mongo.get('1').losses, 3);
-    assert.equal(harness.mongo.get('1').winstreak, 0);
+    for (const data of [harness.mongo.get('0'), harness.cache.get('0')]) {
+      assert.equal(data.wins, doubles ? 2 : 4);
+      assert.equal(data.winstreak, doubles ? 2 : 4);
+      assert.equal(data.elo, doubles ? 900 : 940);
+      assert.equal(data.mvps, doubles ? 7 : 9);
+      assert.equal(data.bedsBroken, doubles ? 4 : 6);
+      assert.equal(data.double_elo, doubles ? 200 : 100);
+      assert.equal(data.double_wins, doubles ? 5 : 3);
+      assert.equal(data.double_winstreaks, doubles ? 3 : 1);
+      assert.equal(data.double_bedsbroken, doubles ? 10 : 8);
+    }
+    for (const data of [harness.mongo.get('1'), harness.cache.get('1')]) {
+      assert.equal(data.losses, doubles ? 1 : 3);
+      assert.equal(data.winstreak, doubles ? 2 : 0);
+      assert.equal(data.elo, doubles ? 900 : 835);
+      assert.equal(data.double_elo, doubles ? 80 : 100);
+      assert.equal(data.double_losses, doubles ? 4 : 2);
+      assert.equal(data.double_winstreaks, doubles ? 0 : 1);
+    }
   });
 }
 
@@ -183,6 +200,31 @@ test('doubles never falls back to regular payload counts', async () => {
     assert.equal(harness.mongo.get('0')[field], 10);
     assert.equal(harness.mongo.get('0')[`double_${field}`], 100);
   }
+});
+
+test('doubles bonuses use doubles Elo tiers and losses cannot go below zero', async () => {
+  const { Player, members } = createHarness('2v2');
+  for (const [elo, gain, penalty, bonus] of [
+    [0, 35, 10, 15], [200, 30, 10, 15], [400, 25, 15, 10], [900, 10, 35, 5]
+  ]) {
+    const player = new Player(members.get('0'), { elo: 1500, double_elo: elo });
+    player.save = async () => {};
+    assert.equal(player.getWinGain(true), gain);
+    assert.equal(player.getLossPenalty(true), penalty);
+    assert.equal(player.getMvpBonus(true), bonus);
+    await player.lose('ABC', false, false, true);
+    assert.equal(player.double_elo, Math.max(0, elo - penalty));
+    assert.equal(player.elo, 1500);
+    assert.equal(player.losses, 0);
+  }
+});
+
+test('incoming plain 2v2 queueType selects doubles when the active type is absent', async () => {
+  const harness = createHarness(undefined, '2v2');
+  await harness.confirm();
+  assert.equal(harness.mongo.get('0').double_elo, 150);
+  assert.equal(harness.mongo.get('0').elo, 900);
+  assert.equal(harness.mongo.get('1').double_elo, 90);
 });
 
 test('legacy players accumulate counts starting at zero', () => {

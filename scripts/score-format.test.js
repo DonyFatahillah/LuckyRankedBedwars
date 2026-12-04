@@ -129,12 +129,13 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
-for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_UR_CROSS']) {
+for (const mode of ['4v4', '2v2', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_UR_CROSS']) {
   test(`auto-confirm passes ${mode} match stats to the image and normalizes teamA winner`, async () => {
     let imageResults;
     const players = new Map(['One', 'Two'].map((name, i) => [String(i), {
-      username: name, ingameUsername: name, elo: 100,
-      win: async function () { this.elo += 25; }, lose: async function () { this.elo -= 10; },
+      username: name, ingameUsername: name, elo: 100, double_elo: 500,
+      win: async function (id, mvp, bed, doubles) { this[doubles ? 'double_elo' : 'elo'] += 25; },
+      lose: async function (id, mvp, bed, doubles) { this[doubles ? 'double_elo' : 'elo'] -= 10; },
       addMatchStats() {}, addTopKill: async () => {}, addBedBroken: async () => {}, addRecentGame() {}, save: async () => {}
     }]));
     const autoConfirm = load('src/utils/autoConfirmMatch.js', {
@@ -164,6 +165,8 @@ for (const mode of ['4v4', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_UR_CROSS
     });
     const winner = imageResults.find(p => p.username === 'One');
     assert.equal(winner.result, '🏆 Win');
+    assert.equal(winner.oldElo, mode.startsWith('2v2') ? 500 : 100);
+    assert.equal(winner.newElo, winner.oldElo + (mode.startsWith('2v2_UR_') ? 0 : 25));
     assert.equal(winner.kills, 8);
     assert.equal(winner.diamonds, 12);
     if (mode.startsWith('2v2_UR_')) {

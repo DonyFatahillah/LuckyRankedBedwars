@@ -168,7 +168,7 @@ module.exports = {
         if (!member) continue;
 
         const player = await Player.load(member);
-        const oldElo = player.elo;
+        const oldElo = isDoubles ? player.double_elo : player.elo;
 
         const isWinner = winners.includes(playerId);
         const isTopKiller = topKillerUsernames.includes(player.username.toLowerCase());
@@ -184,12 +184,12 @@ module.exports = {
 
         if (!isUnranked) {
           if (isWinner) {
-            await player.win(gameId, isTopKiller, isWinBreaker);
+            await player.win(gameId, isTopKiller, isWinBreaker, isDoubles);
           } else {
-            await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker);
+            await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker, isDoubles);
           }
 
-          if (isTopKiller) await player.addTopKill();
+          if (isTopKiller && !isDoubles) await player.addTopKill();
           if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
 
           await player.addRecentGame(gameId);
@@ -201,7 +201,7 @@ module.exports = {
           nickname: member.displayName,
           result: isWinner ? '🏆 Win' : '❌ Loss',
           oldElo,
-          newElo: player.elo
+          newElo: isDoubles ? player.double_elo : player.elo
         });
       }
 

@@ -174,8 +174,8 @@ class Player {
     return this.ingameUsername || this.discordUsername;
   }
 
-  getWinGain() {
-    const elo = this.elo;
+  getWinGain(isDoubles = false) {
+    const elo = isDoubles ? this.double_elo : this.elo;
     if (elo < 100) return 35;
     if (elo < 300) return 30;
     if (elo < 500) return 25;
@@ -185,8 +185,8 @@ class Player {
     return 5;
   }
 
-  getLossPenalty() {
-    const elo = this.elo;
+  getLossPenalty(isDoubles = false) {
+    const elo = isDoubles ? this.double_elo : this.elo;
     if (elo < 300) return 10;
     if (elo < 500) return 15;
     if (elo < 700) return 20;
@@ -199,9 +199,10 @@ class Player {
     return 70;
   }
 
-  getMvpBonus() {
-    if (this.elo <= 200) return 15;
-    if (this.elo <= 400) return 10;
+  getMvpBonus(isDoubles = false) {
+    const elo = isDoubles ? this.double_elo : this.elo;
+    if (elo <= 200) return 15;
+    if (elo <= 400) return 10;
     return 5;
   }
 
@@ -215,26 +216,32 @@ class Player {
     this.lastPlayedAt = Date.now();
   }
 
-  async win(gameId, isMVP = false, isBedbreaker = false) {
+  async win(gameId, isMVP = false, isBedbreaker = false, isDoubles = false) {
     this.addRecentGame(gameId);
-    const winGain = this.getWinGain();
-    const mvpBonus = isMVP ? this.getMvpBonus() : 0;
+    const winGain = this.getWinGain(isDoubles);
+    const mvpBonus = isMVP ? this.getMvpBonus(isDoubles) : 0;
     const bedBonus = isBedbreaker ? 5 : 0;
-    this.elo += winGain + mvpBonus + bedBonus;
-    this.wins += 1;
-    this.winstreak += 1;
+    const eloField = isDoubles ? 'double_elo' : 'elo';
+    const winsField = isDoubles ? 'double_wins' : 'wins';
+    const streakField = isDoubles ? 'double_winstreaks' : 'winstreak';
+    this[eloField] += winGain + mvpBonus + bedBonus;
+    this[winsField] += 1;
+    this[streakField] += 1;
     await this.save();
   }
 
-  async lose(gameId, isMVP = false, isBedbreaker = false) {
+  async lose(gameId, isMVP = false, isBedbreaker = false, isDoubles = false) {
     this.addRecentGame(gameId);
-    const penalty = this.getLossPenalty();
-    const mvpBonus = isMVP ? this.getMvpBonus() : 0;
+    const penalty = this.getLossPenalty(isDoubles);
+    const mvpBonus = isMVP ? this.getMvpBonus(isDoubles) : 0;
     const bedBonus = isBedbreaker ? 5 : 0;
     const netChange = mvpBonus + bedBonus - penalty;
-    this.elo = Math.max(0, this.elo + netChange);
-    this.losses += 1;
-    this.winstreak = 0;
+    const eloField = isDoubles ? 'double_elo' : 'elo';
+    const lossesField = isDoubles ? 'double_losses' : 'losses';
+    const streakField = isDoubles ? 'double_winstreaks' : 'winstreak';
+    this[eloField] = Math.max(0, this[eloField] + netChange);
+    this[lossesField] += 1;
+    this[streakField] = 0;
     await this.save();
   }
 
@@ -254,8 +261,8 @@ class Player {
   }
 
   async addBedBroken(isDoubles = false) {
-    this.bedsBroken += 1;
     if (isDoubles) this.double_bedsbroken += 1;
+    else this.bedsBroken += 1;
     await this.save();
   }
 
@@ -289,8 +296,9 @@ class Player {
     await this.save();
   }
 
-  async setElo(newElo) {
-    this.elo = newElo;
+  async setElo(newElo, isDoubles = false) {
+    if (isDoubles) this.double_elo = newElo;
+    else this.elo = newElo;
     await this.save();
   }
 

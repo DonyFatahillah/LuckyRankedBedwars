@@ -104,6 +104,7 @@ module.exports = {
       match = await getMatchLog(gameId);
     }
 
+    const isDoubles = String(match.queueType || '').startsWith('2v2');
     const isUnranked = String(match.queueType || '').startsWith('2v2_UR_');
     const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
     let removedFromActive = false;
@@ -166,7 +167,7 @@ module.exports = {
         if (!member) continue;
         
         const player = await Player.load(member);
-        const oldElo = player.elo;
+        const oldElo = isDoubles ? player.double_elo : player.elo;
         const isWinner = winners.includes(pid);
 
         // Revert calculations
@@ -179,17 +180,17 @@ module.exports = {
 
         // Unranked results never awarded ranked Elo, so there is nothing to revert.
         if (!isUnranked && isWinner) {
-          const winGain = player.getWinGain();
-          const mvpBonus = isMvp ? player.getMvpBonus() : 0;
+          const winGain = player.getWinGain(isDoubles);
+          const mvpBonus = isMvp ? player.getMvpBonus(isDoubles) : 0;
           const bedBonus = isBedbreaker ? 5 : 0;
           const totalGain = winGain + mvpBonus + bedBonus;
-          await player.setElo(Math.max(0, oldElo - totalGain));
+          await player.setElo(Math.max(0, oldElo - totalGain), isDoubles);
         } else if (!isUnranked) {
-          const lossPenalty = player.getLossPenalty();
-          const mvpBonus = isMvp ? player.getMvpBonus() : 0;
+          const lossPenalty = player.getLossPenalty(isDoubles);
+          const mvpBonus = isMvp ? player.getMvpBonus(isDoubles) : 0;
           const bedBonus = isBedbreaker ? 5 : 0;
           const netChange = mvpBonus + bedBonus - lossPenalty;
-          await player.setElo(Math.max(0, oldElo - netChange));
+          await player.setElo(Math.max(0, oldElo - netChange), isDoubles);
         }
 
         results.push({
@@ -197,7 +198,7 @@ module.exports = {
           nickname: member.displayName,
           result: isWinner ? '🏆 Win' : '❌ Loss',
           oldElo,
-          newElo: player.elo
+          newElo: isDoubles ? player.double_elo : player.elo
         });
       }
 
