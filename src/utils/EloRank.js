@@ -32,23 +32,31 @@ function getRankByElo(elo) {
 
 async function updateRankRoles(member, elo) {
   const correctRank = getRankByElo(elo);
-  if (!correctRank || !correctRank.roleId) return;
+  if (!correctRank || !correctRank.roleId) return false;
 
   const hasCorrectRole = member.roles.cache.has(correctRank.roleId);
-
-  if (hasCorrectRole) return; // ✅ Already correct role assigned
 
   // Remove all other rank roles
   const otherRankRoleIds = RANKS
     .map(r => r.roleId)
     .filter(id => id && id !== correctRank.roleId && member.roles.cache.has(id));
 
+  let success = true;
   if (otherRankRoleIds.length > 0) {
-    await member.roles.remove(otherRankRoleIds).catch(console.error);
+    await member.roles.remove(otherRankRoleIds).catch(err => {
+      success = false;
+      console.error(err);
+    });
   }
 
-  // Assign correct role
-  await member.roles.add(correctRank.roleId).catch(console.error);
+  // Assign only when missing; still remove stale roles if it is already present.
+  if (!hasCorrectRole) {
+    await member.roles.add(correctRank.roleId).catch(err => {
+      success = false;
+      console.error(err);
+    });
+  }
+  return success;
 }
 
 module.exports = {

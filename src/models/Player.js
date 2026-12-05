@@ -319,14 +319,17 @@ class Player {
     await this.save();
   }
 
-  async setNickname() {
+  getNickname() {
     const baseName = this.username; // Uses getter: this.ingameUsername || this.discordUsername
     const displayPart = this.displayUsername ? ` | ${this.displayUsername}` : '';
     const prefix = this.prefixEnabled ? `[${this.elo}] ` : '';
-    const nickname = `${prefix}${baseName}${displayPart}`.substring(0, 32);
-    
+    return `${prefix}${baseName}${displayPart}`.substring(0, 32);
+  }
+
+  async setNickname() {
     try {
-      await this.member.setNickname(nickname);
+      const nickname = this.getNickname();
+      if (this.member.nickname !== nickname) await this.member.setNickname(nickname);
     } catch (err) {
       console.error(`[Player] Failed to set nickname for ${this.member.id}:`, err);
     }

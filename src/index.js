@@ -247,12 +247,6 @@
         type: ActivityType.Watching,
       });
 
-      await setupResultListener(client);
-      await setupAllstarsListener(client);
-      
-      const { setupDebugStartListener } = require('./utils/debugStartListener');
-      await setupDebugStartListener(client);
-
       if (process.env.GUILD_ID) {
         const guild = await client.guilds.fetch(process.env.GUILD_ID); 
         await guild.commands.set(commandsArray);
@@ -266,13 +260,15 @@
             .catch(err => console.error('[Startup] Failed to set bot nickname:', err.message));
         }
 
+        // Repair Redis, Elo prefixes, and rank roles from MongoDB before
+        // result listeners and queue polling can load stale player data.
+        await syncRanks(client, members);
         await displayNameCache.refresh(client, members);
         await mapPicker.loadMapList();
         await cleanInvalidMessages(client);  
           
         // Run sync tasks asynchronously in the background
         runCleanup(client, members).catch(err => console.error('[Cleanup Error]', err));
-        syncRanks(client, members).catch(err => console.error('[SyncRanks Error]', err));  
         syncPremium(client, members).catch(err => console.error('[SyncPremium Error]', err));
         syncVerifiedUsers(client, members).catch(err => console.error('[SyncVerifiedUsers Error]', err));
         autoConfirmPendingMatches(client).catch(err => console.error('[AutoConfirm Error]', err));  
@@ -282,6 +278,11 @@
         await client.application.commands.set(commandsArray);
         console.log('✅ Registered global slash commands');
       }
+
+      await setupResultListener(client);
+      await setupAllstarsListener(client);
+      const { setupDebugStartListener } = require('./utils/debugStartListener');
+      await setupDebugStartListener(client);
 
       // Task runner
       const maintenanceTask = require('./tasks/maintenance');
