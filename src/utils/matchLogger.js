@@ -1,6 +1,7 @@
 const { EmbedBuilder } = require('discord.js');
 const { redis } = require('./redisClient');
 const MatchLogModel = require('../models/MatchLogSchema');
+const { isUnrankedMatch } = require('./unrankedMatch');
 
 // ✅ Load logs from MongoDB and cache in Redis
 async function loadLogs() {
@@ -20,6 +21,7 @@ async function saveLogs(gameId) {
   const raw = await redis.get(`match:${gameId}`);
   if (!raw) return;
   const log = JSON.parse(raw);
+  if (isUnrankedMatch(log)) return;
 
   try {
     await MatchLogModel.findOneAndUpdate(
@@ -76,6 +78,7 @@ async function getMatchLog(gameId) {
 }
 
 async function logMatch(gameId, team1, team2, options = {}) {
+  if (isUnrankedMatch(options)) return;
   const log = {
     gameId,
     team1,

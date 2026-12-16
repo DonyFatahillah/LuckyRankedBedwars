@@ -10,6 +10,7 @@ const { deleteActiveGame } = require('../../queue/queueManager');
 const ActiveGame = require('../../models/ActiveGame');
 const Player = require('../../models/Player');
 const { publishMatchVoid, redis } = require('../../utils/redisClient');
+const { isUnrankedMatch, cleanupUnrankedMatch } = require('../../utils/unrankedMatch');
 require('dotenv').config();
 
 const STAFF_CHANNEL_ID = process.env.STAFF_VERIFY_CHANNEL_ID;
@@ -94,6 +95,12 @@ module.exports = {
 
     if (!match && !activeMatch) {
       return interaction.editReply({ content: `❌ Match ${gameId} not found.`, ephemeral: true });
+    }
+
+    if (activeMatch && isUnrankedMatch(activeMatch)) {
+      await publishMatchVoid({ matchId: gameId, action: 'void' });
+      await cleanupUnrankedMatch(guild, activeMatch);
+      return interaction.editReply({ content: `✅ Unranked match #${gameId} voided. No result data saved.` });
     }
 
     if (!match && activeMatch) {

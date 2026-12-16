@@ -1,0 +1,32 @@
+# Unranked 2v2 voice queues
+
+Create a Discord voice channel for either or both layouts, then add its ID to the bot's root `.env`:
+
+```dotenv
+QUEUE_2V2_UR_CROSS_VOICE_ID=YOUR_CROSS_VOICE_CHANNEL_ID
+QUEUE_2V2_UR_SIDE_VOICE_ID=YOUR_SIDE_VOICE_CHANNEL_ID
+```
+
+Use a different channel ID for each queue. If you only want one unranked queue, configure only the layout you want. Restart the bot after changing the environment.
+
+Four eligible, linked, online players start a match. Existing party handling, random doubles teams, doubles rules, and voting from `maps_2v2` in `data/mapList.yaml` still apply. Existing blacklist/ranked-ban eligibility checks are unchanged.
+
+The bot publishes `2v2_UR_CROSS` or `2v2_UR_SIDE` to the game plugin through Redis. The plugin must support the selected layout. No plugin changes are required to suppress result storage on the bot: it checks its own active-game metadata, regardless of the queue type returned by the plugin.
+
+## No result storage
+
+- No Elo, wins/losses, streaks, combat/resource statistics, bed breaks, MVP counters, or recently played updates.
+- No permanent match logs or scoring-channel result posts.
+- No MongoDB active-game writes for these queues.
+- Redis result messages only trigger moving remaining voice members to the waiting room, deleting match channels, and removing active state. Missing bedbreakers do not trigger ranked auto-void handling.
+- Manual `/confirm` and `/void` clean up an active unranked game without scoring it. `/submit` explains that no result submission is needed.
+
+Temporary active-game metadata is kept in Redis for map voting, channel cleanup, and result classification. It is deleted on completion/cleanup and has a 24-hour fallback expiration. Normal online-status and player lookup caches are still used; this feature prevents match-result persistence, not every Redis cache write. Storage performed independently by the Minecraft plugin is outside this bot's control.
+
+## Tests
+
+```sh
+node --test scripts/tests/unranked.test.js
+```
+
+The tests mock Discord, Redis, and MongoDB; they do not connect to production services.

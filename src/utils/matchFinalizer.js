@@ -161,6 +161,7 @@ async function finalizeMatch(guild, channel, game) {
 
     await logMatch(finalGame.gameId, finalGame.teamA, finalGame.teamB, {
       queueType: finalGame.queueType,
+      isUnranked: finalGame.isUnranked,
       mapName: finalGame.map
     });
 

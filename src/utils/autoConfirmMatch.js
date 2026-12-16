@@ -4,6 +4,7 @@ const { isAllRankQueue } = require('../config/eloQueues');
 const { getMatchStats, formatScoreStats } = require('./scoreStats');
 const { getRankByElo } = require('./EloRank');
 const { getLogs, updateMatchStatus, editLogEmbed } = require('./matchLogger');
+const { isUnrankedMatch, cleanupUnrankedMatch } = require('./unrankedMatch');
 require('dotenv').config();
 
 const STAFF_CHANNEL_ID = process.env.STAFF_VERIFY_CHANNEL_ID;
@@ -14,6 +15,20 @@ const SCORING_CHANNEL_ID = process.env.SCORING_CHANNEL_ID;
 module.exports = async function autoConfirmMatch(client, guild, gameId, options) {
   gameId = String(gameId).toUpperCase();
   const { winner, winBedbreaker, loseBedbreaker, topKiller } = options;
+  const activeGames = await getActiveGames();
+  const match = activeGames.find(g => g.gameId === gameId);
+  if (!match) {
+    console.warn(`[autoConfirmMatch] No active match found with ID ${gameId}`);
+    return;
+  }
+
+  // Ignore every result field for unranked matches, including missing bedbreakers
+  // or a plugin that reports a ranked queueType. Only clean up temporary state.
+  if (isUnrankedMatch(match)) {
+    await cleanupUnrankedMatch(guild, match);
+    console.log(`[autoConfirmMatch] Unranked game ${gameId} finished; no result data saved.`);
+    return;
+  }
 
   // --- VOID IF winBedbreaker is missing ---
   if (!winBedbreaker || winBedbreaker === 'null') {
@@ -40,13 +55,6 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
     await voidCommand.execute(fakeInteraction).catch(err => {
       console.error(`[Auto-Void] Failed to execute void command for ${gameId}:`, err);
     });
-    return;
-  }
-
-  const activeGames = await getActiveGames();
-  const match = activeGames.find(g => g.gameId === gameId);
-  if (!match) {
-    console.warn(`[autoConfirmMatch] No active match found with ID ${gameId}`);
     return;
   }
 

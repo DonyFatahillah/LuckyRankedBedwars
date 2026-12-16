@@ -11,6 +11,7 @@ const Player = require('../../models/Player');
 const { getLogs, updateMatchStatus, editLogEmbed } = require('../../utils/matchLogger');
 const { isAllRankQueue } = require('../../config/eloQueues');
 const { generateScoreImage } = require('../../utils/scoreImage');
+const { isUnrankedMatch, cleanupUnrankedMatch } = require('../../utils/unrankedMatch');
 
 const activeConfirmLocks = new Set();
 
@@ -120,6 +121,11 @@ module.exports = {
         isAllRank = isAllRankQueue(match.voiceChannelId);
         textChannel = await guild.channels.fetch(match.textChannelId).catch(() => null);
         category = await guild.channels.fetch(match.categoryId).catch(() => null);
+      }
+
+      if (isUnrankedMatch(match)) {
+        await cleanupUnrankedMatch(guild, match);
+        return interaction.editReply({ content: `✅ Unranked match #${gameId} finished. No result data saved.` });
       }
 
       const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);

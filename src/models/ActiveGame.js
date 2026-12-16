@@ -1,5 +1,6 @@
 const ActiveGameModel = require('./ActiveGameSchema');
 const { redis } = require('../utils/redisClient');
+const { isUnrankedMatch } = require('../utils/unrankedMatch');
 
 class ActiveGame {
   constructor(data) {
@@ -7,6 +8,7 @@ class ActiveGame {
     this.channelId = data.channelId;
     this.categoryId = data.categoryId;
     this.queueType = data.queueType;
+    this.isUnranked = isUnrankedMatch(data);
     this.players = data.players || [];
     this.teamA = data.teamA || [];
     this.teamB = data.teamB || [];
@@ -45,11 +47,17 @@ class ActiveGame {
   }
 
   async cache() {
-    await redis.set(`game:${this.gameId}`, JSON.stringify(this));
+    if (isUnrankedMatch(this)) {
+      await redis.set(`game:${this.gameId}`, JSON.stringify(this), 'EX', 24 * 60 * 60);
+    } else {
+      await redis.set(`game:${this.gameId}`, JSON.stringify(this));
+    }
   }
 
   async save() {
     await this.cache();
+    // Unranked games only need temporary Redis state for voting and cleanup.
+    if (isUnrankedMatch(this)) return;
     await ActiveGameModel.findOneAndUpdate(
       { gameId: this.gameId },
       { ...this },
@@ -59,7 +67,9 @@ class ActiveGame {
 
   async delete() {
     await redis.del(`game:${this.gameId}`);
-    await ActiveGameModel.deleteOne({ gameId: this.gameId });
+    if (!isUnrankedMatch(this)) {
+      await ActiveGameModel.deleteOne({ gameId: this.gameId });
+    }
   }
 
   setSubmitted(team) {

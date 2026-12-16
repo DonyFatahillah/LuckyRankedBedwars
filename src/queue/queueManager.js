@@ -593,6 +593,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
           voiceAId: null, // To be created after picking
           voiceBId: null, // To be created after picking
           queueType,
+          isUnranked: eloQueue?.isUnranked === true,
           map: "TBD", // To be selected after picking
           startedAt: Date.now(),
           status: 'picking',
@@ -649,6 +650,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
           voiceAId: null,
           voiceBId: null,
           queueType,
+          isUnranked: eloQueue?.isUnranked === true,
           map: "TBD",
           startedAt: Date.now(),
           status: 'voting',
@@ -679,6 +681,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
         voiceAId: vcs[0],
         voiceBId: vcs[1],
         queueType,
+        isUnranked: eloQueue?.isUnranked === true,
         map: selectedMap,
         startedAt: Date.now(),
         status: 'pending',
@@ -716,6 +719,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
 
       await logMatch(hex, matchData.teamA, matchData.teamB, {
         queueType: matchData.queueType,
+        isUnranked: matchData.isUnranked,
         mapName: matchData.map
       });
 
@@ -864,7 +868,7 @@ async function setActiveGame(gameId, data) {
   // Ensure we are working with a complete data object
   const game = new ActiveGame(data);
   await game.save();
-  console.log(`[ActiveGames] Successfully saved game #${gameId} to Redis and Mongo.`);
+  console.log(`[ActiveGames] Successfully saved game #${gameId}${game.isUnranked ? ' as temporary Redis state' : ' to Redis and Mongo'}.`);
 }
 
 async function updateActiveGame(gameId, updateData) {

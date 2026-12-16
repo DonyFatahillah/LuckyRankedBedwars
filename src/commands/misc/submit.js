@@ -12,6 +12,7 @@ const {
   getLogs
 } = require('../../utils/matchLogger');
 const Player = require('../../models/Player');
+const { isUnrankedMatch } = require('../../utils/unrankedMatch');
 require('dotenv').config();
 
 module.exports = {
@@ -74,6 +75,10 @@ module.exports = {
         matchData.textChannelId === channelId ||
         matchData.voiceChannelIds?.includes(channelId);
       if (!isInCorrectChannel) continue;
+
+      if (isUnrankedMatch(matchData)) {
+        return interaction.editReply({ content: 'ℹ️ This is an unranked match. Results are not saved and do not need to be submitted.' });
+      }
 
       if (matchLogs[gameId]?.submitted) {
         return await interaction.editReply({
