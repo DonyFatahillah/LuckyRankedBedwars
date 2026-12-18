@@ -113,6 +113,7 @@ function createPlayerClass({ doc = null, cached = null } = {}) {
   const Player = loadModule('src/models/Player.js', {
     '../utils/eloManager': { getElo: async () => 0, setElo: async () => {} },
     '../utils/EloRank': { updateRankRoles: async () => {} },
+    '../utils/isInDoublesQueue': { isInDoublesQueue: async () => false },
     '../utils/redisClient': {
       getPlayerCache: async () => cached,
       setPlayerCache: async (id, data) => { writes.cache.push({ id, data }); },

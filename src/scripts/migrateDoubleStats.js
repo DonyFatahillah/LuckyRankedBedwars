@@ -5,6 +5,7 @@ const DOUBLE_STATS_FIELDS = [
   'double_wins',
   'double_losses',
   'double_winstreaks',
+  'double_mvps',
   'double_bedsbroken'
 ];
 

@@ -16,7 +16,7 @@ function harness(command, queueType, fallback = false) {
   }]));
   const players = new Map([...members].map(([id, member]) => {
     const player = new Player(member, {
-      elo: 500, double_elo: 100, mvps: 7, bedsBroken: 4, double_bedsbroken: 8
+      elo: 500, double_elo: 100, mvps: 7, double_mvps: 5, bedsBroken: 4, double_bedsbroken: 8
     });
     for (const method of ['win', 'lose', 'save', 'addTopKill', 'addBedBroken', 'addRecentGame', 'setElo']) {
       const original = player[method];
@@ -39,6 +39,10 @@ function harness(command, queueType, fallback = false) {
     '../../utils/staffLogger': { logStaffCommand: async () => {} },
     '../../models/Player': { load: async member => players.get(member.id) },
     '../../models/PlayerSchema': {},
+    '../../utils/unrankedMatch': {
+      isUnrankedMatch: require('../src/utils/unrankedMatch').isUnrankedMatch,
+      cleanupUnrankedMatch: async (guild, match) => { calls.deleted.push(match.gameId); }
+    },
     '../../models/ActiveGame': { load: async () => null },
     '../../queue/queueManager': {
       getActiveGames: async () => fallback ? [] : [match],
@@ -90,12 +94,18 @@ for (const queueType of ['2v2_UR_SIDE', '2v2_UR_CROSS']) {
         for (const player of players.values()) {
           assert.equal(player.elo, 500);
           assert.equal(player.double_elo, 100);
+          assert.equal(player.double_mvps, 5);
         }
-        assert.equal(calls.messages.length, 1);
-        assert.equal(calls.embeds.length, 3);
         assert.match(calls.replies[0].content, /✅/);
-        if (command !== 'editconfirm') {
-          assert.equal(calls.statuses[0][1], command === 'void' ? 'void' : 'confirmed');
+        if (command !== 'confirm') {
+          assert.equal(calls.messages.length, 1);
+          assert.equal(calls.embeds.length, 3);
+          if (command === 'void') assert.equal(calls.statuses[0][1], 'void');
+        } else {
+          assert.equal(calls.messages.length, 0);
+          assert.equal(calls.embeds.length, 0);
+          assert.deepEqual(calls.statuses, []);
+          assert.deepEqual(calls.deleted, ['ABC']);
         }
       });
     }
@@ -132,6 +142,8 @@ for (const queueType of ['2v2', '2v2_SIDE', '2v2_CROSS']) {
         assert.equal(winner.double_wins, command === 'void' ? 0 : 1);
         assert.equal(loser.double_losses, command === 'void' ? 0 : 1);
         if (command === 'confirm') {
+          assert.equal(winner.double_mvps, 6);
+          assert.equal(loser.double_mvps, 5);
           assert.equal(winner.double_bedsbroken, 9);
           assert.equal(loser.double_bedsbroken, 9);
           assert.equal(winner.double_winstreaks, 1);

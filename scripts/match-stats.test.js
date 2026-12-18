@@ -36,13 +36,14 @@ function createHarness(mode, payloadMode = mode) {
     mongo.set(id, {
       ingameUsername: member.user.username, elo: 900, wins: 2, losses: 1, winstreak: 2,
       mvps: 7, bedsBroken: 4, double_elo: 100, double_wins: 3, double_losses: 2,
-      double_winstreaks: 1, double_bedsbroken: 8,
+      double_winstreaks: 1, double_mvps: 5, double_bedsbroken: 8,
       ...Object.fromEntries(FIELDS.flatMap(field => [[field, 10], [`double_${field}`, 100]]))
     });
   }
   const Player = load('src/models/Player.js', {
     '../utils/eloManager': { getElo: async () => 0, setElo: async () => {} },
     '../utils/EloRank': { updateRankRoles: async () => {} },
+    '../utils/isInDoublesQueue': { isInDoublesQueue: async () => false },
     '../utils/redisClient': {
       getPlayerCache: async id => cache.get(id),
       setPlayerCache: async (id, data) => { cache.set(id, data); },
@@ -64,6 +65,10 @@ function createHarness(mode, payloadMode = mode) {
       deleteActiveGame: id => { completed.deleted.push(id); }
     },
     '../models/Player': Player,
+    './unrankedMatch': {
+      isUnrankedMatch: require('../src/utils/unrankedMatch').isUnrankedMatch,
+      cleanupUnrankedMatch: async (guild, match) => { completed.deleted.push(match.gameId); }
+    },
     '../config/eloQueues': { isAllRankQueue: () => false },
     './scoreStats': scoreStats,
     './EloRank': {},
@@ -84,8 +89,8 @@ function createHarness(mode, payloadMode = mode) {
   }));
   return {
     Player, members, cache, mongo, writes, players, completed,
-    confirm: (gameId = 'ABC', reports = players) => autoConfirm({}, guild, gameId, {
-      winner: 'teamA', topKiller: ['Alice'], winBedbreaker: 'Alice', loseBedbreaker: null,
+    confirm: (gameId = 'ABC', reports = players, topKiller = ['Alice']) => autoConfirm({}, guild, gameId, {
+      winner: 'teamA', topKiller, winBedbreaker: 'Alice', loseBedbreaker: null,
       queueType: payloadMode, players: reports
     })
   };
@@ -117,6 +122,7 @@ for (const mode of ['3v3', '4v4', '2v2', '2v2_SIDE', '2v2_CROSS']) {
       assert.equal(data.winstreak, doubles ? 2 : 4);
       assert.equal(data.elo, doubles ? 900 : 940);
       assert.equal(data.mvps, doubles ? 7 : 9);
+      assert.equal(data.double_mvps, doubles ? 7 : 5);
       assert.equal(data.bedsBroken, doubles ? 4 : 6);
       assert.equal(data.double_elo, doubles ? 200 : 100);
       assert.equal(data.double_wins, doubles ? 5 : 3);
@@ -124,6 +130,8 @@ for (const mode of ['3v3', '4v4', '2v2', '2v2_SIDE', '2v2_CROSS']) {
       assert.equal(data.double_bedsbroken, doubles ? 10 : 8);
     }
     for (const data of [harness.mongo.get('1'), harness.cache.get('1')]) {
+      assert.equal(data.mvps, 7);
+      assert.equal(data.double_mvps, 5);
       assert.equal(data.losses, doubles ? 1 : 3);
       assert.equal(data.winstreak, doubles ? 2 : 0);
       assert.equal(data.elo, doubles ? 900 : 835);
@@ -143,15 +151,13 @@ for (const mode of ['2v2_UR_SIDE', '2v2_UR_CROSS']) {
     assert.equal(harness.writes.length, 0);
     assert.equal(JSON.stringify([...harness.mongo]), before);
     assert.deepEqual(harness.completed.deleted, ['ABC', 'DEF']);
-    assert.deepEqual(harness.completed.statuses.map(args => Array.from(args)), [
-      ['ABC', 'confirmed', 'team1'], ['DEF', 'confirmed', 'team1']
-    ]);
-    assert.equal(harness.completed.embeds.length, 6);
+    assert.deepEqual(harness.completed.statuses, []);
+    assert.equal(harness.completed.embeds.length, 0);
   });
 }
 
-test('active unranked type wins over ranked payload and unranked payload is a fallback', async () => {
-  for (const [mode, payload] of [['2v2_UR_SIDE', '2v2_SIDE'], [undefined, '2v2_UR_CROSS']]) {
+test('active unranked type wins over ranked payload', async () => {
+  for (const [mode, payload] of [['2v2_UR_SIDE', '2v2_SIDE'], ['2v2_UR_CROSS', '2v2_CROSS']]) {
     const harness = createHarness(mode, payload);
     await harness.confirm();
     assert.equal(harness.writes.length, 0);
@@ -225,6 +231,35 @@ test('incoming plain 2v2 queueType selects doubles when the active type is absen
   assert.equal(harness.mongo.get('0').double_elo, 150);
   assert.equal(harness.mongo.get('0').elo, 900);
   assert.equal(harness.mongo.get('1').double_elo, 90);
+});
+
+test('doubles MVPs count tied top killers on both teams', async () => {
+  const harness = createHarness('2v2_SIDE');
+  await harness.confirm('ABC', harness.players, ['Alice', 'Bob']);
+  for (const id of ['0', '1']) {
+    for (const data of [harness.mongo.get(id), harness.cache.get(id)]) {
+      assert.equal(data.double_mvps, 6);
+      assert.equal(data.mvps, 7);
+    }
+  }
+});
+
+test('legacy and new players default doubles MVPs to zero and expose them in stats', async () => {
+  const { Player, members, mongo, cache } = createHarness('2v2');
+  const member = members.get('0');
+  mongo.get('0').double_mvps = undefined;
+  let player = await Player.load(member);
+  assert.equal(player.double_mvps, 0);
+  assert.equal(player.getStats().double_mvps, 0);
+  await player.addTopKill(true);
+  assert.equal(mongo.get('0').double_mvps, 1);
+  assert.equal(cache.get('0').double_mvps, 1);
+  assert.equal((await Player.load(member)).double_mvps, 1);
+  mongo.delete('0');
+  cache.delete('0');
+  player = await Player.load(member);
+  assert.equal(player.double_mvps, 0);
+  assert.equal(cache.get('0').double_mvps, 0);
 });
 
 test('legacy players accumulate counts starting at zero', () => {

@@ -36,6 +36,7 @@ const playerSchema = new mongoose.Schema({
   double_iron: { type: Number, default: 0 },
   double_gold: { type: Number, default: 0 },
   double_winstreaks: { type: Number, default: 0 },
+  double_mvps: { type: Number, default: 0 },
   double_bedsbroken: { type: Number, default: 0 }
 }, { timestamps: true });
 

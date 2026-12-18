@@ -13,7 +13,7 @@ const RESET_STATS = {
   double_elo: 0, double_wins: 0, double_losses: 0,
   double_kills: 0, double_deaths: 0,
   double_diamonds: 0, double_emeralds: 0, double_iron: 0, double_gold: 0,
-  double_winstreaks: 0, double_bedsbroken: 0,
+  double_winstreaks: 0, double_mvps: 0, double_bedsbroken: 0,
   recentlyPlayed: [], lastPlayedAt: 0
 };
 let resetting = false;

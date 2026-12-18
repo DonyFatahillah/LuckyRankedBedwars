@@ -95,12 +95,14 @@ test('queue2v2 requires four players and forwards the layout config', async () =
 });
 
 function createMatchHarness({ picking = false, arena = picking, party = false } = {}) {
-  const captured = { published: [], saved: [], logs: [], voting: [], messages: [] };
+  const captured = { published: [], saved: [], logs: [], voting: [], messages: [], moves: [] };
   const members = ['p1', 'p2', 'p3', 'p4'].map(id => ({
     id, user: { username: id }, displayName: id,
     guild: { roles: { everyone: { id: 'everyone' } } },
     roles: { cache: new Set() },
-    voice: { channelId: 'queue', setChannel: async () => {} }
+    voice: { channelId: 'queue', setChannel: async () => {
+      captured.moves.push(captured.saved.length > 0);
+    } }
   }));
   let nextChannel = 0;
   const guild = {
@@ -130,6 +132,17 @@ function createMatchHarness({ picking = false, arena = picking, party = false } 
     }
   });
   return { manager, guild, members, captured };
+}
+
+for (const options of [{}, { arena: true }, { picking: true }]) {
+  test(`match metadata precedes voice movement for ${JSON.stringify(options)}`, async () => {
+    const { manager, guild, members, captured } = createMatchHarness(options);
+    await manager.createMatch(guild, members, 2, {
+      eloQueue: { redisQueueType: '2v2_SIDE', voiceChannelId: 'q' }
+    });
+    assert.equal(captured.moves.length, 4);
+    assert.ok(captured.moves.every(Boolean), 'voice handlers must be able to find the game immediately');
+  });
 }
 
 for (const layout of ['2v2_CROSS', '2v2_SIDE', '2v2_UR_CROSS', '2v2_UR_SIDE']) {

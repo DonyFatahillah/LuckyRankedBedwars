@@ -195,7 +195,7 @@ module.exports = {
             await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker, isDoubles);
           }
 
-          if (isTopKiller && !isDoubles) await player.addTopKill();
+          if (isTopKiller) await player.addTopKill(isDoubles);
           if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
 
           await player.addRecentGame(gameId);

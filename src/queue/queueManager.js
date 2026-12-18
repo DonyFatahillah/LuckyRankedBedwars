@@ -553,26 +553,29 @@ async function createMatch(guild, players, teamSize, options = {}) {
         permissionOverwrites: getPermissionOverwrites(allSelectedPlayers, PermissionFlagsBits.Connect, false)
       });
 
-      // 2. Move players to Waiting Room sequentially with a slight delay
-      for (const p of allSelectedPlayers) {
-        let moved = false;
-        if (p.voice?.channelId) {
-          await p.voice.setChannel(waitingRoom).catch(() => {});
-          moved = true;
-        } else {
-          // Fallback fetch if voice state is missing for some reason
-          const member = await guild.members.fetch(p.id).catch(() => null);
-          if (member?.voice.channelId) {
-            await member.voice.setChannel(waitingRoom).catch(() => {});
+      // Persist match metadata before moving anyone, so voice-state handlers can
+      // identify the match (and its doubles nickname prefix) immediately.
+      const moveToWaitingRoom = async () => {
+        for (const p of allSelectedPlayers) {
+          let moved = false;
+          if (p.voice?.channelId) {
+            await p.voice.setChannel(waitingRoom).catch(() => {});
             moved = true;
+          } else {
+            // Fallback fetch if voice state is missing for some reason
+            const member = await guild.members.fetch(p.id).catch(() => null);
+            if (member?.voice.channelId) {
+              await member.voice.setChannel(waitingRoom).catch(() => {});
+              moved = true;
+            }
+          }
+
+          // Stagger moves smoothly to avoid rate limits.
+          if (moved) {
+            await new Promise(resolve => setTimeout(resolve, 200));
           }
         }
-        
-        // Add a 200ms delay between moves to stagger them smoothly and avoid rate limits
-        if (moved) {
-          await new Promise(resolve => setTimeout(resolve, 200));
-        }
-      }
+      };
 
       if (usePlayerPicking) {
         // 3. --- SETUP PICKING PHASE ---
@@ -607,6 +610,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
         };
 
         await setActiveGame(hex, matchData);
+        await moveToWaitingRoom();
 
         const selectMenu = new StringSelectMenuBuilder()
           .setCustomId(`picking-select-${hex}`)
@@ -661,6 +665,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
         };
 
         await setActiveGame(hex, matchData);
+        await moveToWaitingRoom();
         await startMapVoting(guild, textChannel, matchData);
       }
 
@@ -668,7 +673,6 @@ async function createMatch(guild, players, teamSize, options = {}) {
       // Normal flow (Neither picking nor arena voting)
       selectedMap = mapPicker.getRandomMap(queueType.startsWith('2v2') ? '2v2' : undefined);
       const teamVCs = createdChannels.slice(1);
-      await movePlayersToVoiceChannels(guild, teams, teamVCs);
 
       const matchData = {
         gameId: hex,
@@ -692,6 +696,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
       };
 
       await setActiveGame(hex, matchData);
+      await movePlayersToVoiceChannels(guild, teams, teamVCs);
       
       const teamMentions = teams.map((team, teamIndex) => 
         team.map(m => m.id === captains[teamIndex] ? `<@${m.id}> (Captain)` : `<@${m.id}>`)

@@ -128,7 +128,7 @@ const modeStats = {
   ingameUsername: 'Test', elo: 900, wins: 50, losses: 20, kills: 400, deaths: 100,
   mvps: 99, bedsBroken: 30, winstreak: 8, recentlyPlayed: ['SHARED'],
   double_elo: 500, double_wins: 12, double_losses: 3, double_kills: 90,
-  double_deaths: 30, double_bedsbroken: 7, double_winstreaks: 4
+  double_deaths: 30, double_bedsbroken: 7, double_winstreaks: 4, double_mvps: 6
 };
 
 for (const lookup of [{ targetUser: { id: '5678' } }, { username: 'Test' }]) {
@@ -143,7 +143,8 @@ for (const lookup of [{ targetUser: { id: '5678' } }, { username: 'Test' }]) {
     assert.equal(at(740, 382), '4.00');
     assert.equal(at(940, 382), '3.00');
     assert.equal(at(1135, 382), '7');
-    assert.equal(at(1330, 382), 'N/A');
+    assert.equal(at(1330, 382), '6');
+    assert.doesNotMatch(reply.content, /MVPs: not tracked/);
     assert.equal(at(1270, 565), '4');
     assert.equal(at(1270, 749), '15');
     assert.equal(at(670, 545), 'Game #SHARED');
@@ -168,6 +169,7 @@ test('doubles profile uses cached Player stats on fallback', async () => {
   assert.equal(at(265, 214), '500');
   assert.equal(at(1135, 185), '90');
   assert.equal(at(1135, 382), '7');
+  assert.equal(at(1330, 382), '6');
   assert.equal(playerLoads, 1);
 });
 
@@ -178,7 +180,7 @@ test('legacy doubles profiles default to zero without using normal totals', asyn
   assert.equal(at(740, 185), '0');
   assert.equal(at(1135, 185), '0');
   assert.equal(at(940, 382), '0.00');
-  assert.equal(at(1330, 382), 'N/A');
+  assert.equal(at(1330, 382), '0');
 });
 
 async function renderLeaderboard({ mode = 'normal', season = null, players }) {

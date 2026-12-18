@@ -2,6 +2,7 @@ const PlayerModel = require('../models/PlayerSchema');
 const Player = require('../models/Player');
 const { redis } = require('./redisClient');
 const { updateRankRoles } = require('./EloRank');
+const { isInDoublesQueue } = require('./isInDoublesQueue');
 
 // MongoDB is authoritative here: never load a stale Player cache and save it
 // back over a reset, newer username, or doubles statistics.
@@ -31,7 +32,7 @@ async function syncPlayerProfiles(guild, membersArg = null) {
 
     const player = new Player(member, data);
     try {
-      const nickname = player.getNickname();
+      const nickname = player.getNickname(await isInDoublesQueue(member));
       if (member.nickname !== nickname) await member.setNickname(nickname);
     } catch (err) {
       result.nicknameFailed++;

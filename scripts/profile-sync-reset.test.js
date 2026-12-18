@@ -48,6 +48,7 @@ function syncHarness(players, members) {
     '../models/PlayerSchema': { find: () => ({ lean: async () => players }) },
     '../models/Player': Player,
     './EloRank': ranks,
+    './isInDoublesQueue': { isInDoublesQueue: async member => member.voice?.channelId === 'doubles' },
     './redisClient': { redis: {
       set: async (key, value) => { cache.set(key, String(value)); },
       publish: async (...args) => { events.push(args); }
@@ -75,6 +76,17 @@ test('profile sync uses MongoDB for zero Elo, current names and all cached stats
   assert.equal(result.synced, 1);
   assert.equal(result.cacheFailed + result.roleFailed + result.nicknameFailed, 0);
   assert.equal(h.events[0][0], 'data.cache');
+});
+
+test('profile sync keeps the doubles prefix while connected and restores normal Elo after leaving', async () => {
+  const m = member('1');
+  m.voice = { channelId: 'doubles' };
+  const h = syncHarness([{ userId: '1', elo: 900, double_elo: 125, ingameUsername: 'Steve' }], new Map([['1', m]]));
+  await h.sync();
+  assert.equal(m.nickname, '[125] Steve');
+  m.voice.channelId = null;
+  await h.sync();
+  assert.equal(m.nickname, '[900] Steve');
 });
 
 test('sync respects prefix opt-out, legacy prefix default, fallback names and 32-character limit', async () => {

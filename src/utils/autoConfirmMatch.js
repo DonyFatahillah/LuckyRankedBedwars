@@ -148,8 +148,8 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
           await player.lose(gameId, isAllRank ? false : isTopKiller, isLoseBreaker, isDoubles);
         }
 
-        // Doubles MVPs receive the Elo bonus, but have no separate stored counter.
-        if (isTopKiller && !isDoubles) await player.addTopKill();
+        // Keep normal and doubles MVP counters separate.
+        if (isTopKiller) await player.addTopKill(isDoubles);
         if (isWinBreaker || isLoseBreaker) await player.addBedBroken(isDoubles);
 
         await player.addRecentGame(gameId);

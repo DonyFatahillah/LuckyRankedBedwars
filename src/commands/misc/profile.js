@@ -111,8 +111,7 @@ module.exports = {
         deaths: source.double_deaths ?? 0,
         winstreak: source.double_winstreaks ?? 0,
         bedsBroken: source.double_bedsbroken ?? 0,
-        // The database does not track separate doubles MVPs or recent games.
-        topKills: 'N/A',
+        topKills: source.double_mvps ?? 0,
         recentlyPlayed: source.recentlyPlayed ?? []
       };
     }
@@ -121,7 +120,7 @@ module.exports = {
     attachment.setName('profile.png');
 
     await interaction.editReply({
-      content: `📜 Profile of **${mcName}**${mode === 'doubles' ? ' — Doubles (2v2 SIDE / CROSS) • MVPs: not tracked • Recent games: all modes' : ''}`,
+      content: `📜 Profile of **${mcName}**${mode === 'doubles' ? ' — Doubles (2v2 SIDE / CROSS) • Recent games: all modes' : ''}`,
       files: [attachment]
     });
   }

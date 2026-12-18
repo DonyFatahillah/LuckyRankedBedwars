@@ -47,6 +47,7 @@ class Player {
     this.double_iron = data.double_iron ?? 0;
     this.double_gold = data.double_gold ?? 0;
     this.double_winstreaks = data.double_winstreaks ?? 0;
+    this.double_mvps = data.double_mvps ?? 0;
     this.double_bedsbroken = data.double_bedsbroken ?? 0;
 
     if (Date.now() - this.lastPlayedAt > 7 * 24 * 60 * 60 * 1000) {
@@ -95,6 +96,7 @@ class Player {
           double_iron: doc.double_iron ?? 0,
           double_gold: doc.double_gold ?? 0,
           double_winstreaks: doc.double_winstreaks ?? 0,
+          double_mvps: doc.double_mvps ?? 0,
           double_bedsbroken: doc.double_bedsbroken ?? 0
         };
       } else {
@@ -131,6 +133,7 @@ class Player {
           double_iron: 0,
           double_gold: 0,
           double_winstreaks: 0,
+          double_mvps: 0,
           double_bedsbroken: 0
         };
       }
@@ -255,8 +258,9 @@ class Player {
     }
   }
 
-  async addTopKill() {
-    this.topKills += 1;
+  async addTopKill(isDoubles = false) {
+    if (isDoubles) this.double_mvps += 1;
+    else this.topKills += 1;
     await this.save();
   }
 
@@ -319,16 +323,17 @@ class Player {
     await this.save();
   }
 
-  getNickname() {
+  getNickname(isDoubles = false) {
     const baseName = this.username; // Uses getter: this.ingameUsername || this.discordUsername
     const displayPart = this.displayUsername ? ` | ${this.displayUsername}` : '';
-    const prefix = this.prefixEnabled ? `[${this.elo}] ` : '';
+    const prefix = this.prefixEnabled ? `[${isDoubles ? this.double_elo : this.elo}] ` : '';
     return `${prefix}${baseName}${displayPart}`.substring(0, 32);
   }
 
   async setNickname() {
     try {
-      const nickname = this.getNickname();
+      const { isInDoublesQueue } = require('../utils/isInDoublesQueue');
+      const nickname = this.getNickname(await isInDoublesQueue(this.member));
       if (this.member.nickname !== nickname) await this.member.setNickname(nickname);
     } catch (err) {
       console.error(`[Player] Failed to set nickname for ${this.member.id}:`, err);
@@ -371,6 +376,7 @@ class Player {
       double_iron: this.double_iron,
       double_gold: this.double_gold,
       double_winstreaks: this.double_winstreaks,
+      double_mvps: this.double_mvps,
       double_bedsbroken: this.double_bedsbroken
     };
 
@@ -432,6 +438,7 @@ class Player {
       double_iron: this.double_iron,
       double_gold: this.double_gold,
       double_winstreaks: this.double_winstreaks,
+      double_mvps: this.double_mvps,
       double_bedsbroken: this.double_bedsbroken
     };
   }
