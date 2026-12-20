@@ -85,7 +85,7 @@ test('creates a complete PlayerStats document with the supplied identity and sch
   assert.equal(data.discordUsername, 'scioss.');
   assert.equal(data.ingameUsername, 'Molfordan');
   assert.equal(data.minecraftUuid, uuid);
-  assert.equal(data.elo, 100);
+  assert.equal(data.elo, 0);
   assert.equal(data.isPremium, true);
   assert.deepEqual(data.premium, { premium: false, pugs: false, pits: true, pups: false });
   assert.equal(data.prefix, true);
@@ -105,10 +105,10 @@ test('creates a complete PlayerStats document with the supplied identity and sch
   assert.equal(h.calls.writes[0].options.runValidators, true);
   assert.deepEqual({ ...h.calls.fetches[0] }, { user: userId, force: true });
   assert.deepEqual(h.calls.roles, ['verified']);
-  assert.deepEqual(h.calls.nicknames, ['[100] Molfordan']);
-  assert.deepEqual(h.calls.ranks, [100]);
+  assert.deepEqual(h.calls.nicknames, ['[0] Molfordan']);
+  assert.deepEqual(h.calls.ranks, [0]);
   assert.equal(h.calls.redis[0][0], `elo:${userId}`);
-  assert.equal(h.calls.redis[0][1], 100);
+  assert.equal(h.calls.redis[0][1], 0);
   assert.equal(JSON.parse(h.calls.redis[1][1]).minecraftUuid, uuid);
   assert.equal(h.calls.published[0][0], 'data.cache');
 });

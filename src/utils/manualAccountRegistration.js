@@ -95,7 +95,7 @@ async function registerAccount(guild, input) {
     {
       $set: { discordUsername: member.user.username, ingameUsername, minecraftUuid,
         lastIgnUpdate: Date.now(), linkCode: null, linkExpiry: null },
-      $setOnInsert: { elo: 100, ...getPremiumDefaults(member) }
+      $setOnInsert: { elo: 0, ...getPremiumDefaults(member) }
     },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
   ).lean();

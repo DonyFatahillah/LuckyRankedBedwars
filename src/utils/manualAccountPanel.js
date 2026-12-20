@@ -17,7 +17,7 @@ function panelPayload() {
         'Administrators can register a member or repair their Minecraft account link when normal linking is unavailable.',
         '',
         '**Required:** Discord user ID, Minecraft username (case-sensitive), and Minecraft UUID.',
-        '**New accounts:** 100 Elo, zeroed statistics, and premium status from Discord roles.',
+        '**New accounts:** 0 Elo, zeroed statistics, and premium status from Discord roles.',
         '**Existing accounts:** statistics, Elo, display name, and premium settings are preserved.',
         '',
         'The member must be in this server, but does not need to be online. Verify account ownership before submitting: this is a manual override, not a Minecraft login check.'
@@ -97,7 +97,7 @@ async function handleManualAccountInteraction(interaction) {
         `✅ Account saved for Discord ID **${result.data.userId}**.`,
         `**Minecraft username:** \`${result.data.ingameUsername}\``,
         `**Minecraft UUID:** \`${result.data.minecraftUuid}\``,
-        'Existing statistics and account settings were preserved. New accounts start at 100 Elo.',
+        'Existing statistics and account settings were preserved. New accounts start at 0 Elo.',
         result.warnings.length
           ? `⚠️ Saved to MongoDB, but these steps failed: ${result.warnings.join(', ')}. Check bot permissions/logs and resubmit to retry sync.`
           : 'Discord nickname, verification/rank roles, and Redis profile cache are synchronized.'
