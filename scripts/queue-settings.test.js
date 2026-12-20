@@ -46,11 +46,15 @@ function harness({ saved = null, failWrite = false, failRename = false } = {}) {
   };
   const queues = load('src/config/eloQueues.js', { '../utils/queueSettings': persistence }, env);
   let logs = 0;
+  let resetReads = 0;
   const command = load('src/commands/admin/settings.js', {
     '../../config/eloQueues': queues,
     '../../utils/queueSettings': persistence,
     '../../utils/partyResetScheduler': {
-      getPartyResetSettings: () => ({ enabled: true, time: '03:00', timezone: 'Asia/Jakarta (GMT+7)' }),
+      getPartyResetSettings: () => {
+        resetReads++;
+        return { enabled: true, time: '03:00', timezone: 'Asia/Jakarta (GMT+7)' };
+      },
       updatePartyResetSettings: changes => {
         if (changes.time !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(changes.time)) throw new Error('Invalid time');
         if (failWrite || failRename) throw new Error('Storage failure');
@@ -75,7 +79,7 @@ function harness({ saved = null, failWrite = false, failRename = false } = {}) {
     await command.execute(interaction);
     return reply;
   }
-  return { queues, persistence, command, files, run, logs: () => logs };
+  return { queues, persistence, command, files, run, logs: () => logs, resetReads: () => resetReads };
 }
 
 test('every queue has a unique queueName and settings is admin-only with optional booleans', () => {
@@ -171,14 +175,34 @@ for (const options of [{ failWrite: true }, { failRename: true }, { saved: 'inva
   });
 }
 
-test('no queue displays global daily reset settings without saving', async () => {
+test('no options displays usage without reading or changing settings', async () => {
   const h = harness();
   const reply = await h.run({ name: null });
-  assert.match(reply.content, /Current daily party reset settings/);
-  assert.match(reply.embeds[0].toJSON().description, /03:00.*Asia\/Jakarta/);
+  assert.match(reply.content, /Usage for \/settings/);
+  const embed = reply.embeds[0].toJSON();
+  assert.match(embed.title, /Usage/);
+  const text = embed.fields.map(field => field.value).join('\n');
+  for (const option of ['queue', 'isallowedwithparty', 'isplayerpicking', 'isarenapicking', 'partyresetenabled', 'partyresettime']) {
+    assert.ok(text.includes(option), `usage includes ${option}`);
+  }
+  assert.match(text, /HH:mm.*Jakarta GMT\+7/);
+  assert.match(embed.footer.text, /separate commands/);
   assert.equal(h.files.size, 0);
   assert.equal(h.logs(), 0);
+  assert.equal(h.resetReads(), 0);
 });
+
+for (const options of [{ admin: false }, { inGuild: false }]) {
+  test(`usage remains administrator-only and guild-only: ${JSON.stringify(options)}`, async () => {
+    const h = harness();
+    const reply = await h.run({ name: null, ...options });
+    assert.match(reply.content, /administrator-only/);
+    assert.equal(reply.embeds, undefined);
+    assert.equal(h.files.size, 0);
+    assert.equal(h.logs(), 0);
+    assert.equal(h.resetReads(), 0);
+  });
+}
 
 for (const options of [
   { changes: { partyresetenabled: false } },

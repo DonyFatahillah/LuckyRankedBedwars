@@ -64,6 +64,45 @@ module.exports = {
     const resetTime = interaction.options.getString('partyresettime');
     const hasResetChanges = resetEnabled !== null || resetTime !== null;
     const hasQueueChanges = Object.keys(OPTIONS).some(option => interaction.options.getBoolean(option) !== null);
+    if (!name && !hasResetChanges && !hasQueueChanges) {
+      const embed = new EmbedBuilder()
+        .setTitle('⚙️ /settings — Usage')
+        .setColor(0x5865F2)
+        .setDescription('View or change queue rules and the global daily party reset. Administrator permission is required.')
+        .addFields(
+          {
+            name: 'View queue settings',
+            value: '`/settings queue:4v4_ALL`\nSelect a configured queue from autocomplete. Omit the toggles to view its current rules.'
+          },
+          {
+            name: 'Change queue rules',
+            value: [
+              '`/settings queue:4v4_ALL isallowedwithparty:false`',
+              '`/settings queue:3v3_ALL isplayerpicking:true isarenapicking:true`',
+              '`isallowedwithparty` — allow party members to queue.',
+              '`isplayerpicking` — enable captain team drafting.',
+              '`isarenapicking` — enable map voting.',
+              'Each toggle accepts `true` or `false`; omitted settings stay unchanged.'
+            ].join('\n')
+          },
+          {
+            name: 'Configure daily party reset',
+            value: [
+              '`/settings partyresettime:03:00`',
+              '`/settings partyresetenabled:false`',
+              '`/settings partyresetenabled:true partyresettime:04:30`',
+              'Time uses 24-hour `HH:mm` (00:00–23:59), Jakarta GMT+7. Default: enabled at 03:00.',
+              'Disbands all parties and clears invitations; active matches and voice channels are unchanged.'
+            ].join('\n')
+          },
+          {
+            name: 'When changes apply',
+            value: 'Settings persist across restarts. Party rules apply on joins and queue polling; picking changes affect new matches only. Schedule changes take effect at the next occurrence.'
+          }
+        )
+        .setFooter({ text: 'Change queue rules and global party reset settings in separate commands.' });
+      return interaction.editReply({ content: 'Usage for /settings:', embeds: [embed] });
+    }
     if ((hasResetChanges && (name || hasQueueChanges)) || (!name && hasQueueChanges)) {
       return interaction.editReply({ content: '❌ Change queue settings and global party reset settings in separate commands. Queue toggles require a queue.' });
     }
