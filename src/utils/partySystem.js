@@ -2,6 +2,7 @@
 const { redis } = require('./redisClient');
 const Party = require('../models/Party');
 const PartyModel = require('../models/PartySchema');
+const { getGlobalPartyLimit } = require('./partyLimit');
 
 let parties = new Map();
 const { isPartyMatch, setPartyMatch } = require('./partyModeManager');
@@ -28,8 +29,12 @@ async function loadParties() {
       const raw = await redis.get(key);
       const rawParty = JSON.parse(raw);
       
-      const p = new Party(rawParty);
+      const limit = getGlobalPartyLimit();
+      const maxMembers = Number.isSafeInteger(rawParty.maxMembers) && rawParty.maxMembers >= 1
+        ? Math.min(rawParty.maxMembers, limit) : limit;
+      const p = new Party({ ...rawParty, maxMembers });
       parties.set(rawParty.leaderId, p);
+      if (rawParty.maxMembers !== maxMembers) await saveParties(p.leaderId);
     }
     console.log(`[PartySystem] Loaded ${parties.size} parties from Redis.`);
   } catch (err) {
@@ -92,17 +97,9 @@ async function removeFromAllParties(userId) {
 }
 
 async function createParty(leaderId, maxMembers = null) {
-  if (maxMembers === null) {
-    try {
-      const fs = require('fs');
-      const path = require('path');
-      const limitPath = path.join(__dirname, '../../data/partylimit.json');
-      const limitData = JSON.parse(fs.readFileSync(limitPath, 'utf-8'));
-      maxMembers = limitData.limit || 4;
-    } catch (err) {
-      maxMembers = 4;
-    }
-  }
+  const limit = getGlobalPartyLimit();
+  maxMembers = Number.isSafeInteger(maxMembers) && maxMembers >= 1
+    ? Math.min(maxMembers, limit) : limit;
 
   if (getPartyByUser(leaderId)) return null;
   await removeFromAllParties(leaderId);
@@ -168,7 +165,7 @@ async function promoteLeader(currentLeaderId, newLeaderId) {
 
 async function inviteToParty(leaderId, targetId) {
   const party = getPartyByLeader(leaderId);
-  if (!party || party.size >= party.maxMembers) return false;
+  if (!party || party.members.length >= Math.min(party.maxMembers, getGlobalPartyLimit())) return false;
 
   await removeFromAllParties(targetId);
   const success = party.invite(targetId);
@@ -178,7 +175,7 @@ async function inviteToParty(leaderId, targetId) {
 
 async function acceptInvite(userId, leaderId) {
   const party = getPartyByLeader(leaderId);
-  if (!party || !party.invited.includes(userId) || party.size >= party.maxMembers) return false;
+  if (!party || !party.invited.includes(userId) || party.members.length >= Math.min(party.maxMembers, getGlobalPartyLimit())) return false;
 
   party.invited = party.invited.filter(id => id !== userId);
   party.members.push(userId);

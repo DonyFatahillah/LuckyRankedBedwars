@@ -3,8 +3,7 @@ const {
   PermissionFlagsBits,
   EmbedBuilder,
 } = require('discord.js');
-const fs = require('fs');
-const path = require('path');
+const { getGlobalPartyLimit, setGlobalPartyLimit } = require('../../utils/partyLimit');
 const Player = require('../../models/Player');
 require('dotenv').config();
 
@@ -23,29 +22,12 @@ const {
 
 const { isPartyMatch } = require('../../utils/partyModeManager');
 
-const LIMIT_PATH = path.join(__dirname, '../../../data/partyLimit.json');
-
 const verifiedRoleId = process.env.VERIFIED_ROLE_ID || '1401289452633985086';
 const clientId = process.env.CLIENT_ID;
 
 // Helper function
 function isValidTarget(member) {
   return member && !member.user.bot && member.id !== clientId && member.roles.cache.has(verifiedRoleId);
-}
-
-let globalPartyLimit = 2;
-if (fs.existsSync(LIMIT_PATH)) {
-  try {
-    const data = JSON.parse(fs.readFileSync(LIMIT_PATH, 'utf-8'));
-    if (data.limit && Number.isInteger(data.limit)) globalPartyLimit = data.limit;
-  } catch (e) {
-    console.error('[PartyLimit] Failed to load:', e);
-  }
-}
-
-function saveGlobalLimit(limit) {
-  fs.writeFileSync(LIMIT_PATH, JSON.stringify({ limit }, null, 2));
-  globalPartyLimit = limit;
 }
 
 async function buildPartyInfoEmbed(party, guild, titleOverride = null) {
@@ -266,6 +248,13 @@ module.exports = {
         if (!party.isLeader(userId)) return interaction.editReply({ content: '❌ Only the leader can set the slot.', ephemeral: false });
 
         const slotCount = interaction.options.getInteger('number');
+        if (!Number.isSafeInteger(slotCount) || slotCount < 1) {
+          return interaction.editReply({ content: '❌ Slot count must be at least 1.', ephemeral: false });
+        }
+        if (slotCount < party.members.length) {
+          return interaction.editReply({ content: '❌ Slot count cannot be smaller than the current member count.', ephemeral: false });
+        }
+        const globalPartyLimit = getGlobalPartyLimit();
 
         if (slotCount > globalPartyLimit) {
           return interaction.editReply({
@@ -285,9 +274,9 @@ module.exports = {
         }
 
         const newLimit = interaction.options.getInteger('number');
-        if (newLimit < 1) return interaction.editReply({ content: '❌ Limit must be at least 1.', ephemeral: false });
+        if (!Number.isSafeInteger(newLimit) || newLimit < 1) return interaction.editReply({ content: '❌ Limit must be at least 1.', ephemeral: false });
 
-        saveGlobalLimit(newLimit);
+        setGlobalPartyLimit(newLimit);
         
         const activeParties = getAllParties();
         for (const p of activeParties) {
