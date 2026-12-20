@@ -1,8 +1,71 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, escapeMarkdown } = require('discord.js');
 const Player = require('../../models/Player');
 const PlayerModel = require('../../models/PlayerSchema');
 const { generateProfileImage } = require('../../utils/profileImage');
 require('dotenv').config();
+
+function buildDetailedProfile(source, mcName) {
+  const count = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+  const format = value => count(value).toLocaleString('en-US');
+  const ratio = (a, b) => (b === 0 ? a : a / b).toFixed(2);
+  const embed = new EmbedBuilder()
+    .setTitle(`📊 Ranked Bedwars — ${escapeMarkdown(mcName)}`)
+    .setColor(0x5865F2)
+    .setThumbnail(`https://mc-heads.net/avatar/${encodeURIComponent(source.ingameUsername || mcName)}/128`)
+    .setDescription('Recorded ranked totals, separated by mode. Resources are cumulative collected amounts.')
+    .setFooter({ text: 'Normal: 3v3 / 4v4 • Doubles: ranked 2v2 SIDE / CROSS • Unranked games do not count' });
+
+  for (const [label, prefix] of [['Normal (3v3 / 4v4)', ''], ['Doubles (2v2)', 'double_']]) {
+    const stat = field => count(source[`${prefix}${field}`]);
+    const wins = stat('wins');
+    const losses = stat('losses');
+    const games = wins + losses;
+    const kills = stat('kills');
+    const deaths = stat('deaths');
+    const mvps = count(prefix ? source.double_mvps : (source.mvps ?? source.topKills));
+    embed.addFields(
+      {
+        name: `${label} — Results`, inline: true,
+        value: [
+          `**ELO:** ${format(stat('elo'))}`,
+          `**Games:** ${format(games)}`,
+          `**Wins:** ${format(wins)}`,
+          `**Losses:** ${format(losses)}`,
+          `**Win rate:** ${games === 0 ? '0.00' : (wins / games * 100).toFixed(2)}%`,
+          `**W/L:** ${ratio(wins, losses)}`,
+          `**Win streak:** ${format(stat(prefix ? 'winstreaks' : 'winstreak'))}`
+        ].join('\n')
+      },
+      {
+        name: `${label} — Combat`, inline: true,
+        value: [
+          `**Kills:** ${format(kills)}`,
+          `**Deaths:** ${format(deaths)}`,
+          `**K/D:** ${ratio(kills, deaths)}`,
+          `**Beds broken:** ${format(stat(prefix ? 'bedsbroken' : 'bedsBroken'))}`,
+          `**MVPs:** ${format(mvps)}`
+        ].join('\n')
+      },
+      {
+        name: `${label} — Resources`, inline: true,
+        value: [
+          `**Iron:** ${format(stat('iron'))}`,
+          `**Gold:** ${format(stat('gold'))}`,
+          `**Diamonds:** ${format(stat('diamonds'))}`,
+          `**Emeralds:** ${format(stat('emeralds'))}`
+        ].join('\n')
+      }
+    );
+  }
+
+  const recent = Array.isArray(source.recentlyPlayed) ? source.recentlyPlayed.slice(0, 5) : [];
+  embed.addFields({
+    name: 'Recent games (all modes)',
+    value: recent.length ? recent.map(id => `#${escapeMarkdown(String(id).slice(0, 32))}`).join(' • ') : 'No recent games recorded.',
+    inline: false
+  });
+  return embed;
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -20,11 +83,16 @@ module.exports = {
     )
     .addStringOption(option =>
       option.setName('mode')
-        .setDescription('Stats to view (defaults to Normal: 3v3 / 4v4)')
+        .setDescription('Image profile mode; detailed:true always shows both (default: Normal)')
         .addChoices(
           { name: 'Normal (3v3 / 4v4)', value: 'normal' },
           { name: 'Doubles (2v2 SIDE / CROSS)', value: 'doubles' }
         )
+        .setRequired(false)
+    )
+    .addBooleanOption(option =>
+      option.setName('detailed')
+        .setDescription('Show a detailed embed with both normal and doubles stats instead of the image')
         .setRequired(false)
     ),
 
@@ -34,6 +102,7 @@ module.exports = {
     const targetUser = interaction.options.getUser('user');
     const minecraftUsername = interaction.options.getString('username');
     const mode = interaction.options.getString('mode') || 'normal';
+    const detailed = interaction.options.getBoolean('detailed') ?? false;
     const guild = interaction.guild;
     const verifiedRoleId = process.env.VERIFIED_ROLE_ID || '1401289452633985086';
 
@@ -94,12 +163,16 @@ module.exports = {
     } else if (member) {
       // ✅ Fallback if no DB entry yet but member exists
       const player = await Player.load(member);
-      source = player.getStats();
-      stats = { ...source, elo: player.elo };
+      source = { ...player.getStats(), elo: player.elo };
+      stats = { ...source };
       const baseName = player.ingameUsername || player.discordUsername;
       mcName = baseName;
     } else {
       return interaction.editReply({ content: '❌ Unable to find that user data' });
+    }
+
+    if (detailed) {
+      return interaction.editReply({ embeds: [buildDetailedProfile(source, mcName)] });
     }
 
     if (mode === 'doubles') {

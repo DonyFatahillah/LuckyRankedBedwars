@@ -20,6 +20,7 @@ function loadModule(relativePath, mocks = {}, env = {}) {
       if (name === 'discord.js') return discord;
       if (name === 'js-yaml') return yaml;
       if (name === 'dotenv') return { config() {} };
+      if (name === '../utils/queueSettings') return { applyQueueSettings() {} };
       throw new Error(`Unexpected dependency: ${name}`);
     }
   };

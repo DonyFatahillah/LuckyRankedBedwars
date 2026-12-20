@@ -102,11 +102,18 @@ module.exports = {
 
     // ───── Party Mode Handling ─────
     const party = getPartyByUser(newState.member.id);
+    const joinedQueue = newChannelId && eloQueues.find(q => q.voiceChannelId === newChannelId);
+    if (party && joinedQueue?.isAllowedWithParty === false) {
+      await moveIneligiblePlayer(newState.member, 'party', joinedQueue);
+      return;
+    }
     if (party) {
       console.log(`[Party] Member ${newState.member.id} is in party led by ${party.leaderId}`);
       if (newState.member.id !== party.leaderId) {
         // Move follower to leader's VC if leader moved
         const leaderMember = await newState.guild.members.fetch(party.leaderId).catch(() => null);
+        const leaderQueue = leaderMember?.voice.channelId && eloQueues.find(q => q.voiceChannelId === leaderMember.voice.channelId);
+        if (leaderQueue?.isAllowedWithParty === false) return;
         if (leaderMember?.voice.channelId && newState.member.voice.channelId !== leaderMember.voice.channelId) {
           await newState.member.voice.setChannel(leaderMember.voice.channelId).catch(() => {});
           console.log(`[Party] Moved ${newState.member.displayName} to follow leader ${leaderMember.displayName}`);

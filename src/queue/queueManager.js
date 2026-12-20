@@ -168,7 +168,7 @@ async function moveIneligiblePlayer(member, reason, queueConfig = null) {
   } else if (reason === 'ELO ineligible' && queueConfig) {
     msg = `❌ You must be between ${queueConfig.minElo}-${queueConfig.maxElo} ELO for the ${queueConfig.type} queue.`;
   } else if (reason === 'party') {
-    msg = "⚠️ **Parties are not allowed in the 600+ ELO queue.** Please leave your party or join a different queue.";
+    msg = "⚠️ **Parties are not allowed in this queue.** Please leave your party or join a queue that allows parties.";
   } else {
     msg = `🚫 You were moved to the waiting room because you are ${reason} from the ranked queue.`;
   }
@@ -182,6 +182,21 @@ async function validateQueueMembers(guild, voiceChannel, queueConfig, options = 
 
   const BANNED_ROLE = process.env.RANKED_BANNED_ROLE_ID;
   const BLACKLISTED_ROLE = process.env.BLACKLISTED_ROLE_ID;
+
+  // Reject party members before online checks: a pending/offline player must
+  // not delay enforcement, and polling also catches parties formed inside VC.
+  if (queueConfig?.isAllowedWithParty === false) {
+    const soloMembers = [];
+    for (const member of members) {
+      if (await partySystem.getPartyByUser(member.id)) {
+        await moveIneligiblePlayer(member, 'party', queueConfig);
+      } else {
+        soloMembers.push(member);
+      }
+    }
+    members = soloMembers;
+    if (members.length === 0) return [];
+  }
 
   // 1. Request fresh online checks if needed
   await requestOnlineChecks(members, options.forceCheck);
@@ -221,14 +236,9 @@ async function validateQueueMembers(guild, voiceChannel, queueConfig, options = 
       }
     }
 
-    // Party Check (600+)
-    let isPartyIneligible = false;
-    if (queueConfig?.minElo >= 600) {
-      const party = await partySystem.getPartyByUser(member.id);
-      if (party && party.members.length > 1) {
-        isPartyIneligible = true;
-      }
-    }
+    // Re-check after asynchronous online checks in case the party changed.
+    const isPartyIneligible = queueConfig?.isAllowedWithParty === false &&
+      !!(await partySystem.getPartyByUser(member.id));
 
     if (isBanned || isBlacklisted || isOffline || isEloIneligible || isPartyIneligible) {
       const reason = isBanned ? 'banned' : (isBlacklisted ? 'blacklisted' : (isOffline ? 'offline' : (isEloIneligible ? 'ELO ineligible' : 'party')));

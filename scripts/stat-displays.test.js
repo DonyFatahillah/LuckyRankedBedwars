@@ -25,7 +25,7 @@ function loadCommand(relativePath, mocks) {
   return context.module.exports;
 }
 
-async function renderProfile(playerData, fallbackStats = {}, { mode = null, username = null, targetUser = null } = {}) {
+async function renderProfile(playerData, fallbackStats = {}, { mode = null, username = null, targetUser = null, detailed = null } = {}) {
   const drawn = [];
   const drawingContext = {
     drawImage() {},
@@ -58,7 +58,11 @@ async function renderProfile(playerData, fallbackStats = {}, { mode = null, user
   let reply;
   await command.execute({
     deferReply: async () => {},
-    options: { getUser: () => targetUser, getString: name => name === 'mode' ? mode : username },
+    options: {
+      getUser: () => targetUser,
+      getString: name => name === 'mode' ? mode : username,
+      getBoolean: name => { assert.equal(name, 'detailed'); return detailed; }
+    },
     user: { id: '1234' },
     guild: { members: { fetch: async () => member } },
     editReply: async payload => { reply = payload; }
@@ -181,6 +185,111 @@ test('legacy doubles profiles default to zero without using normal totals', asyn
   assert.equal(at(1135, 185), '0');
   assert.equal(at(940, 382), '0.00');
   assert.equal(at(1330, 382), '0');
+});
+
+test('profile detailed option is an optional boolean', () => {
+  const command = loadCommand('src/commands/misc/profile.js', {
+    '../../models/Player': {}, '../../models/PlayerSchema': {},
+    '../../utils/profileImage': {}, dotenv: { config() {} }
+  });
+  const option = command.data.toJSON().options.find(option => option.name === 'detailed');
+  assert.equal(option.type, discord.ApplicationCommandOptionType.Boolean);
+  assert.equal(option.required, false);
+});
+
+const detailedStats = {
+  ...modeStats, iron: 12345, gold: 2468, diamonds: 321, emeralds: 87,
+  double_iron: 5678, double_gold: 901, double_diamonds: 65, double_emeralds: 43,
+  linkCode: 'PRIVATE-CODE', minecraftUuid: 'private-uuid'
+};
+
+for (const lookup of [{}, { username: 'Test' }, { targetUser: { id: '5678' } }]) {
+  test(`detailed profile separates every recorded mode stat for ${JSON.stringify(lookup)}`, async () => {
+    const { reply, drawn, playerLoads } = await renderProfile(detailedStats, {}, { ...lookup, detailed: true });
+    assert.equal(drawn.length, 0, 'detailed profiles skip canvas and skin fetching');
+    assert.equal(reply.files, undefined);
+    assert.equal(reply.embeds.length, 1);
+    assert.equal(playerLoads, 0);
+    const embed = reply.embeds[0].toJSON();
+    assert.equal(embed.thumbnail.url, 'https://mc-heads.net/avatar/Test/128');
+    const fields = Object.fromEntries(embed.fields.map(field => [field.name, field.value]));
+    assert.equal(fields['Normal (3v3 / 4v4) — Results'], [
+      '**ELO:** 900', '**Games:** 70', '**Wins:** 50', '**Losses:** 20',
+      '**Win rate:** 71.43%', '**W/L:** 2.50', '**Win streak:** 8'
+    ].join('\n'));
+    assert.equal(fields['Normal (3v3 / 4v4) — Combat'], [
+      '**Kills:** 400', '**Deaths:** 100', '**K/D:** 4.00', '**Beds broken:** 30', '**MVPs:** 99'
+    ].join('\n'));
+    assert.equal(fields['Normal (3v3 / 4v4) — Resources'], [
+      '**Iron:** 12,345', '**Gold:** 2,468', '**Diamonds:** 321', '**Emeralds:** 87'
+    ].join('\n'));
+    assert.equal(fields['Doubles (2v2) — Results'], [
+      '**ELO:** 500', '**Games:** 15', '**Wins:** 12', '**Losses:** 3',
+      '**Win rate:** 80.00%', '**W/L:** 4.00', '**Win streak:** 4'
+    ].join('\n'));
+    assert.equal(fields['Doubles (2v2) — Combat'], [
+      '**Kills:** 90', '**Deaths:** 30', '**K/D:** 3.00', '**Beds broken:** 7', '**MVPs:** 6'
+    ].join('\n'));
+    assert.equal(fields['Doubles (2v2) — Resources'], [
+      '**Iron:** 5,678', '**Gold:** 901', '**Diamonds:** 65', '**Emeralds:** 43'
+    ].join('\n'));
+    assert.equal(fields['Recent games (all modes)'], '#SHARED');
+    assert.doesNotMatch(JSON.stringify(embed), /PRIVATE-CODE|private-uuid|linkCode/);
+    assert.ok(embed.fields.length <= 25);
+    assert.ok(embed.fields.every(field => field.value.length <= 1024));
+    assert.ok(reply.embeds[0].length <= 6000);
+  });
+}
+
+test('detailed true includes both modes regardless of the image mode selection', async () => {
+  const first = await renderProfile(detailedStats, {}, { detailed: true });
+  const second = await renderProfile(detailedStats, {}, { detailed: true, mode: 'doubles' });
+  assert.equal(JSON.stringify(first.reply.embeds[0].toJSON()), JSON.stringify(second.reply.embeds[0].toJSON()));
+});
+
+test('detailed false preserves the selected canvas view without an embed', async () => {
+  const { reply, drawn } = await renderProfile(detailedStats, {}, { detailed: false, mode: 'doubles' });
+  assert.equal(reply.embeds, undefined);
+  assert.equal(reply.files[0].name, 'profile.png');
+  assert.ok(drawn.length > 0);
+});
+
+test('detailed fallback includes player Elo, topKills MVP alias, and resource totals', async () => {
+  const { reply, playerLoads } = await renderProfile(null, {
+    ...detailedStats, mvps: undefined, topKills: 23
+  }, { detailed: true });
+  const embed = reply.embeds[0].toJSON();
+  assert.equal(playerLoads, 1);
+  assert.match(embed.fields[0].value, /\*\*ELO:\*\* 100\n/);
+  assert.match(embed.fields[1].value, /\*\*MVPs:\*\* 23/);
+  assert.match(embed.fields[2].value, /\*\*Gold:\*\* 2,468/);
+  assert.match(embed.fields[4].value, /\*\*MVPs:\*\* 6/);
+  assert.equal(embed.thumbnail.url, 'https://mc-heads.net/avatar/Test/128');
+});
+
+test('legacy detailed profiles default missing fields to zero and never mix modes', async () => {
+  const { reply } = await renderProfile({ ingameUsername: 'Legacy', elo: 100, mvps: 9, gold: 500 }, {}, { detailed: true });
+  const embed = reply.embeds[0].toJSON();
+  assert.match(embed.fields[1].value, /MVPs:\*\* 9/);
+  assert.match(embed.fields[2].value, /Gold:\*\* 500/);
+  for (const field of embed.fields.slice(3, 6)) {
+    assert.doesNotMatch(field.value, /NaN|Infinity|undefined/);
+    for (const line of field.value.split('\n')) assert.match(line, / 0(?:\.00)?%?$/);
+  }
+  assert.equal(embed.fields[6].value, 'No recent games recorded.');
+});
+
+test('detailed ratios handle zero losses and deaths, and thumbnail encodes the username', async () => {
+  const { reply } = await renderProfile({
+    ingameUsername: 'A B', wins: 3, kills: 7, double_wins: 2, double_kills: 4
+  }, {}, { detailed: true });
+  const embed = reply.embeds[0].toJSON();
+  assert.match(embed.fields[0].value, /Win rate:\*\* 100.00%/);
+  assert.match(embed.fields[0].value, /W\/L:\*\* 3.00/);
+  assert.match(embed.fields[1].value, /K\/D:\*\* 7.00/);
+  assert.match(embed.fields[3].value, /W\/L:\*\* 2.00/);
+  assert.match(embed.fields[4].value, /K\/D:\*\* 4.00/);
+  assert.equal(embed.thumbnail.url, 'https://mc-heads.net/avatar/A%20B/128');
 });
 
 async function renderLeaderboard({ mode = 'normal', season = null, players }) {

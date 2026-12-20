@@ -1,10 +1,17 @@
 const { getPartyByUser, getPartyByLeader } = require('../utils/partySystem');
+const eloQueues = require('../config/eloQueues');
 
 module.exports = {
   name: 'voiceStateUpdate',
 
   async execute(oldState, newState) {
     const userId = newState.id;
+    const isSoloQueue = channelId => !!channelId && eloQueues.some(queue =>
+      queue.voiceChannelId === channelId && queue.isAllowedWithParty === false
+    );
+    // The main voice handler ejects party members; never auto-warp anyone back
+    // into a forbidden queue while that move is being processed.
+    if (isSoloQueue(newState.channelId)) return;
 
     const FROZEN_ROLE_ID = process.env.FROZEN_ROLE_ID;
     const BLACKLISTED_ROLE_ID = process.env.BLACKLISTED_ROLE_ID;
@@ -64,6 +71,7 @@ module.exports = {
 
       // 🛑 If leader not in VC or user somehow left party
       if (!leader || !leader.voice?.channel || !userParty.members.includes(userId)) return;
+      if (isSoloQueue(leader.voice.channelId)) return;
 
       // 🎯 Member moved manually → re-sync back to leader’s VC
       try {
