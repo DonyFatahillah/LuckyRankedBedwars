@@ -232,6 +232,9 @@
     try {
       console.log(`[Startup] Ready event triggered as ${client.user.tag}`);
 
+      const { ensureManualAccountPanel } = require('./utils/manualAccountPanel');
+      await ensureManualAccountPanel(client);
+
       if (client.user.username !== 'LuckyRankedBedwars') {
         client.user.setUsername('LuckyRankedBedwars')
           .then(() => console.log('[Startup] Successfully changed bot username to LuckyRankedBedwars'))
