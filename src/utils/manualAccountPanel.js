@@ -16,7 +16,8 @@ function panelPayload() {
       .setDescription([
         'Administrators can register a member or repair their Minecraft account link when normal linking is unavailable.',
         '',
-        '**Required:** Discord user ID, Minecraft username (case-sensitive), and Minecraft UUID.',
+        '**Required:** Discord user ID and Minecraft username (case-sensitive).',
+        '**Minecraft UUID (optional):** Leave blank to generate the offline UUID from the exact username, including capitalization. This also replaces the UUID when repairing an existing account.',
         '**New accounts:** 0 Elo, zeroed statistics, and premium status from Discord roles.',
         '**Existing accounts:** statistics, Elo, display name, and premium settings are preserved.',
         '',
@@ -39,7 +40,11 @@ async function ensureManualAccountPanel(client) {
       const messages = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
       const existing = messages.find(message => message.author.id === client.user.id &&
         message.components.some(row => row.components.some(component => component.customId === BUTTON_ID)));
-      if (existing) return existing;
+      if (existing) {
+        // Refresh the existing panel when field requirements or guidance change.
+        await existing.edit(panelPayload());
+        return existing;
+      }
       if (messages.size < 100) break;
       before = messages.last().id;
     }
@@ -54,13 +59,13 @@ function accountModal() {
   const fields = [
     ['discordId', 'Discord user ID', '942069510423343105', 17, 20],
     ['minecraftUsername', 'Minecraft username (case-sensitive)', 'Molfordan', 3, 16],
-    ['minecraftUuid', 'Minecraft UUID', '792675b4-7829-30d8-b81e-0e924c9e87b0', 32, 36]
+    ['minecraftUuid', 'Minecraft UUID (optional)', 'Leave blank to generate the offline UUID', 32, 36]
   ];
   return new ModalBuilder().setCustomId(MODAL_ID).setTitle('Register / fix a member')
     .addComponents(...fields.map(([id, label, placeholder, min, max]) => new ActionRowBuilder()
       .addComponents(new TextInputBuilder().setCustomId(id).setLabel(label)
         .setPlaceholder(placeholder).setStyle(TextInputStyle.Short)
-        .setMinLength(min).setMaxLength(max).setRequired(true))));
+        .setMinLength(min).setMaxLength(max).setRequired(id !== 'minecraftUuid'))));
 }
 
 async function handleManualAccountInteraction(interaction) {

@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 const PlayerModel = require('../models/PlayerSchema');
 const Player = require('../models/Player');
 const { redis } = require('./redisClient');
@@ -10,6 +11,15 @@ let registrationQueue = Promise.resolve();
 
 class AccountRegistrationError extends Error {}
 
+// Matches Java UUID.nameUUIDFromBytes for Minecraft's offline player identity.
+// This is an identifier, not proof of account ownership or authentication.
+function offlineMinecraftUuid(username) {
+  const bytes = createHash('md5').update(`OfflinePlayer:${username}`, 'utf8').digest();
+  bytes[6] = (bytes[6] & 0x0f) | 0x30;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  return bytes.toString('hex');
+}
+
 function validateAccountInput({ discordId, minecraftUsername, minecraftUuid }) {
   const userId = String(discordId || '').trim();
   const ingameUsername = String(minecraftUsername || '').trim();
@@ -20,10 +30,10 @@ function validateAccountInput({ discordId, minecraftUsername, minecraftUuid }) {
   if (!/^[A-Za-z0-9_]{3,16}$/.test(ingameUsername)) {
     throw new AccountRegistrationError('Minecraft usernames must contain 3–16 letters, numbers or underscores. Capitalization is preserved.');
   }
-  if (!/^(?:[a-fA-F0-9]{32}|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$/.test(uuidInput)) {
-    throw new AccountRegistrationError('Enter a valid Minecraft UUID (32 hexadecimal characters, with or without standard hyphens).');
+  if (uuidInput && !/^(?:[a-fA-F0-9]{32}|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$/.test(uuidInput)) {
+    throw new AccountRegistrationError('Enter a valid Minecraft UUID (32 hexadecimal characters, with or without standard hyphens), or leave it blank for an offline UUID.');
   }
-  const compactUuid = uuidInput.replace(/-/g, '').toLowerCase();
+  const compactUuid = uuidInput ? uuidInput.replace(/-/g, '').toLowerCase() : offlineMinecraftUuid(ingameUsername);
   const minecraftUuidNormalized = [compactUuid.slice(0, 8), compactUuid.slice(8, 12), compactUuid.slice(12, 16), compactUuid.slice(16, 20), compactUuid.slice(20)].join('-');
   return { userId, ingameUsername, minecraftUuid: minecraftUuidNormalized, compactUuid };
 }

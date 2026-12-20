@@ -67,6 +67,7 @@ function harness({ existing = [], bot = false, missing = false, fail = null } = 
     getNickname(doubles) { return `[${doubles ? this.data.double_elo : this.data.elo}] ${this.data.ingameUsername}`; }
   }
   const service = load('src/utils/manualAccountRegistration.js', {
+    'node:crypto': require('node:crypto'),
     '../models/PlayerSchema': schema, '../models/Player': Player,
     './redisClient': { redis: {
       set: async (...args) => { if (fail === 'redis') throw new Error('Redis unavailable'); calls.redis.push(args); },
@@ -133,6 +134,39 @@ test('repairs are idempotent and preserve stats, premium, prefix, and display na
   assert.equal(h.docs.size, 1);
   assert.deepEqual(h.calls.ranks, [947, 947]);
   assert.equal(h.calls.writes[0].update.$set.elo, undefined);
+});
+
+for (const minecraftUuid of [undefined, null, '', '   ']) {
+  test(`blank UUID generates and persists the Minecraft offline identity: ${JSON.stringify(minecraftUuid)}`, async () => {
+    const h = harness();
+    const { data } = await h.service.registerMemberAccount(h.guild, { ...input, minecraftUuid });
+    assert.equal(data.minecraftUuid, uuid);
+    assert.equal(data.ingameUsername, 'Molfordan');
+    assert.equal(data.elo, 0);
+    assert.equal(JSON.parse(h.calls.redis[1][1]).minecraftUuid, uuid);
+  });
+}
+
+test('offline UUID matches known Java-compatible values and depends on username case', () => {
+  const h = harness();
+  assert.equal(h.service.validateAccountInput({ ...input, minecraftUsername: 'Notch', minecraftUuid: '' }).minecraftUuid,
+    'b50ad385-829d-3141-a216-7e7d7539ba7f');
+  assert.equal(h.service.validateAccountInput({ ...input, minecraftUsername: 'notch', minecraftUuid: '' }).minecraftUuid,
+    '42653081-a90e-3475-b3d6-3550cdb43f8e');
+});
+
+test('blank UUID on repair replaces the old UUID without resetting stats', async () => {
+  const h = harness({ existing: [{ userId, elo: 947, wins: 72, minecraftUuid: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }] });
+  const { data } = await h.service.registerMemberAccount(h.guild, { ...input, minecraftUuid: '' });
+  assert.equal(data.minecraftUuid, uuid);
+  assert.equal(data.elo, 947);
+  assert.equal(data.wins, 72);
+});
+
+test('generated offline UUID is checked for conflicting account links', async () => {
+  const h = harness({ existing: [{ userId: '111111111111111111', minecraftUuid: uuid }] });
+  await assert.rejects(h.service.registerMemberAccount(h.guild, { ...input, minecraftUuid: '' }), /already linked/);
+  assert.equal(h.calls.writes.length, 0);
 });
 
 test('normalizes UUID formats without changing Minecraft username capitalization', () => {
@@ -213,7 +247,7 @@ test('serialized submissions see preceding identity writes; a failed request doe
 });
 
 function panelHarness({ pages = [[]], channelExists = true, fail = null, warnings = [] } = {}) {
-  const calls = { sent: [], fetches: [], replies: [], edits: [], modals: [], registrations: [], audits: [] };
+  const calls = { sent: [], fetches: [], replies: [], edits: [], panelEdits: [], modals: [], registrations: [], audits: [] };
   const service = {
     AccountRegistrationError: class AccountRegistrationError extends Error {},
     registerMemberAccount: async (guild, data) => {
@@ -230,7 +264,9 @@ function panelHarness({ pages = [[]], channelExists = true, fail = null, warning
   const channel = { guild: {}, isTextBased: () => true, messages: { fetch: async options => {
     calls.fetches.push(options);
     if (fail === 'history') throw new Error('Missing history access');
-    return new discord.Collection((pages[page++] || []).map(message => [message.id, message]));
+    return new discord.Collection((pages[page++] || []).map(message => [message.id, {
+      ...message, edit: async payload => { calls.panelEdits.push(payload); }
+    }]));
   } }, send: async payload => { calls.sent.push(payload); return payload; } };
   const client = { user: { id: 'bot' }, channels: { fetch: async id => {
     assert.equal(id, panel.CHANNEL_ID);
@@ -280,6 +316,8 @@ test('startup reuses this bot panel even when it is older than the latest 100 me
   assert.equal(h.calls.sent.length, 0);
   assert.equal(h.calls.fetches.length, 2);
   assert.equal(h.calls.fetches[1].before, '901');
+  assert.equal(h.calls.panelEdits.length, 1);
+  assert.match(h.calls.panelEdits[0].embeds[0].toJSON().description, /UUID \(optional\)/);
 });
 
 test('another bot panel or unrelated own message does not suppress registration setup', async () => {
@@ -296,13 +334,14 @@ for (const options of [{ channelExists: false }, { fail: 'missing' }, { fail: 'h
   });
 }
 
-test('admin button opens a three-field required modal with exact identity field IDs', async () => {
+test('admin button opens a three-field modal with optional UUID and required Discord ID/name', async () => {
   const h = panelHarness();
   await h.panel.handleManualAccountInteraction(h.interaction());
   const modal = h.calls.modals[0].toJSON();
   assert.equal(modal.custom_id, h.panel.MODAL_ID);
   assert.deepEqual(modal.components.map(row => row.components[0].custom_id), ['discordId', 'minecraftUsername', 'minecraftUuid']);
-  assert.ok(modal.components.every(row => row.components[0].required));
+  assert.deepEqual(modal.components.map(row => row.components[0].required), [true, true, false]);
+  assert.match(modal.components[2].components[0].placeholder, /offline UUID/);
   assert.equal(h.calls.registrations.length, 0);
 });
 
