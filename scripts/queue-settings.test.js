@@ -49,16 +49,25 @@ function harness({ saved = null, failWrite = false, failRename = false } = {}) {
   const command = load('src/commands/admin/settings.js', {
     '../../config/eloQueues': queues,
     '../../utils/queueSettings': persistence,
+    '../../utils/partyResetScheduler': {
+      getPartyResetSettings: () => ({ enabled: true, time: '03:00', timezone: 'Asia/Jakarta (GMT+7)' }),
+      updatePartyResetSettings: changes => {
+        if (changes.time !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(changes.time)) throw new Error('Invalid time');
+        if (failWrite || failRename) throw new Error('Storage failure');
+        files.set('partyResetSettings.json', JSON.stringify(changes));
+        return { enabled: true, time: '03:00', ...changes, timezone: 'Asia/Jakarta (GMT+7)' };
+      }
+    },
     '../../utils/staffLogger': { logStaffCommand: async () => { logs++; } }
   });
-  async function run({ admin = true, inGuild = true, name = '4v4_ALL', changes = {}, available = true } = {}) {
+  async function run({ admin = true, inGuild = true, name = '4v4_ALL', changes = {}, resetTime = null, available = true } = {}) {
     let reply;
     const interaction = {
       inGuild: () => inGuild,
       memberPermissions: { has: () => admin },
       user: { id: 'admin' },
       guild: { channels: { fetch: async () => available ? { isVoiceBased: () => true } : null } },
-      options: { getString: () => name, getBoolean: field => changes[field] ?? null },
+      options: { getString: field => field === 'queue' ? name : resetTime, getBoolean: field => changes[field] ?? null },
       deferReply: async payload => { assert.deepEqual(Array.from(payload.flags), [64]); },
       reply: async payload => { reply = payload; },
       editReply: async payload => { reply = payload; }
@@ -78,9 +87,13 @@ test('every queue has a unique queueName and settings is admin-only with optiona
   assert.equal(data.dm_permission, false);
   assert.equal(data.default_member_permissions, String(discord.PermissionFlagsBits.Administrator));
   assert.equal(data.options[0].autocomplete, true);
-  assert.equal(data.options[0].required, true);
-  assert.deepEqual(data.options.slice(1).map(option => option.name), ['isallowedwithparty', 'isplayerpicking', 'isarenapicking']);
-  assert.ok(data.options.slice(1).every(option => option.type === 5 && option.required === false));
+  assert.equal(data.options[0].required, false);
+  assert.deepEqual(data.options.slice(1).map(option => option.name), [
+    'isallowedwithparty', 'isplayerpicking', 'isarenapicking', 'partyresetenabled', 'partyresettime'
+  ]);
+  assert.ok(data.options.slice(1, 5).every(option => option.type === 5 && option.required === false));
+  assert.equal(data.options[5].type, 3);
+  assert.equal(data.options[5].required, false);
 });
 
 test('autocomplete lists configured queues by name and filters case-insensitively', async () => {
@@ -157,6 +170,56 @@ for (const options of [{ failWrite: true }, { failRename: true }, { saved: 'inva
     assert.equal(h.files.get('queueSettings.json'), before);
   });
 }
+
+test('no queue displays global daily reset settings without saving', async () => {
+  const h = harness();
+  const reply = await h.run({ name: null });
+  assert.match(reply.content, /Current daily party reset settings/);
+  assert.match(reply.embeds[0].toJSON().description, /03:00.*Asia\/Jakarta/);
+  assert.equal(h.files.size, 0);
+  assert.equal(h.logs(), 0);
+});
+
+for (const options of [
+  { changes: { partyresetenabled: false } },
+  { resetTime: '04:30' },
+  { changes: { partyresetenabled: true }, resetTime: '00:00' }
+]) {
+  test(`global reset settings are saved and staff-logged: ${JSON.stringify(options)}`, async () => {
+    const h = harness();
+    const reply = await h.run({ name: null, ...options });
+    assert.match(reply.content, /Party reset schedule saved/);
+    const saved = JSON.parse(h.files.get('partyResetSettings.json'));
+    if (options.resetTime) assert.equal(saved.time, options.resetTime);
+    if (options.changes) assert.equal(saved.enabled, options.changes.partyresetenabled);
+    assert.equal(h.logs(), 1);
+    assert.equal(h.files.has('queueSettings.json'), false);
+  });
+}
+
+for (const options of [
+  { name: '4v4_ALL', resetTime: '04:00' },
+  { name: null, changes: { isallowedwithparty: false } },
+  { name: null, resetTime: '04:00', changes: { isarenapicking: true } },
+  { name: null, resetTime: '24:00' },
+  { name: null, resetTime: '3:00' },
+  { name: null, resetTime: '03:00', admin: false },
+  { name: null, resetTime: '03:00', inGuild: false }
+]) {
+  test(`rejects invalid/mixed reset requests without mutations: ${JSON.stringify(options)}`, async () => {
+    const h = harness();
+    assert.match((await h.run(options)).content, /❌/);
+    assert.equal(h.files.size, 0);
+    assert.equal(h.logs(), 0);
+  });
+}
+
+test('reset storage errors are reported without logging a successful change', async () => {
+  const h = harness({ failWrite: true });
+  assert.match((await h.run({ name: null, resetTime: '05:00' })).content, /Could not read\/save/);
+  assert.equal(h.files.size, 0);
+  assert.equal(h.logs(), 0);
+});
 
 test('only boolean allowlisted overrides load and unsupported updates are rejected', () => {
   const h = harness({ saved: { 'vc-4v4': {

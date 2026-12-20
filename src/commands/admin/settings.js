@@ -2,6 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require('disc
 const eloQueues = require('../../config/eloQueues');
 const { updateQueueSettings } = require('../../utils/queueSettings');
 const { logStaffCommand } = require('../../utils/staffLogger');
+const { getPartyResetSettings, updatePartyResetSettings } = require('../../utils/partyResetScheduler');
 
 const OPTIONS = {
   isallowedwithparty: 'isAllowedWithParty',
@@ -12,13 +13,13 @@ const OPTIONS = {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('settings')
-    .setDescription('View or change queue settings (admin only)')
+    .setDescription('View or change queue settings and the daily party reset (admin only)')
     .setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addStringOption(option => option
       .setName('queue')
       .setDescription('Queue to configure')
-      .setRequired(true)
+      .setRequired(false)
       .setAutocomplete(true))
     .addBooleanOption(option => option
       .setName('isallowedwithparty')
@@ -31,6 +32,14 @@ module.exports = {
     .addBooleanOption(option => option
       .setName('isarenapicking')
       .setDescription('Enable map voting for new matches')
+      .setRequired(false))
+    .addBooleanOption(option => option
+      .setName('partyresetenabled')
+      .setDescription('Enable or disable the daily automatic disbanding of all parties')
+      .setRequired(false))
+    .addStringOption(option => option
+      .setName('partyresettime')
+      .setDescription('Daily party reset time in Jakarta GMT+7, 24-hour HH:mm (default 03:00)')
       .setRequired(false)),
 
   async autocomplete(interaction) {
@@ -51,6 +60,41 @@ module.exports = {
     }
     await interaction.deferReply({ flags: [64] });
     const name = interaction.options.getString('queue');
+    const resetEnabled = interaction.options.getBoolean('partyresetenabled');
+    const resetTime = interaction.options.getString('partyresettime');
+    const hasResetChanges = resetEnabled !== null || resetTime !== null;
+    const hasQueueChanges = Object.keys(OPTIONS).some(option => interaction.options.getBoolean(option) !== null);
+    if ((hasResetChanges && (name || hasQueueChanges)) || (!name && hasQueueChanges)) {
+      return interaction.editReply({ content: '❌ Change queue settings and global party reset settings in separate commands. Queue toggles require a queue.' });
+    }
+    if (!name) {
+      try {
+        const changes = {};
+        if (resetEnabled !== null) changes.enabled = resetEnabled;
+        if (resetTime !== null) changes.time = resetTime;
+        const reset = hasResetChanges ? updatePartyResetSettings(changes) : getPartyResetSettings();
+        if (hasResetChanges) {
+          await logStaffCommand(interaction).catch(err => console.error('[PartyReset] Staff log failed:', err));
+          console.log(`[PartyReset] ${interaction.user.id} updated schedule: ${JSON.stringify(changes)}`);
+        }
+        const embed = new EmbedBuilder()
+          .setTitle('⚙️ Daily party reset')
+          .setColor(0x5865F2)
+          .setDescription([
+            `**Enabled:** \`${reset.enabled}\``,
+            `**Time:** \`${reset.time}\` — ${reset.timezone}`,
+            'Disbands all parties and clears invitations. Active matches and voice channels are not changed.'
+          ].join('\n'))
+          .setFooter({ text: 'Use partyresetenabled / partyresettime to edit. Select queue to manage queue rules.' });
+        return interaction.editReply({
+          content: hasResetChanges ? '✅ Party reset schedule saved. Changes apply immediately and persist across restarts.' : 'Current daily party reset settings.',
+          embeds: [embed]
+        });
+      } catch (err) {
+        console.error('[PartyReset] Could not read/save schedule:', err);
+        return interaction.editReply({ content: '❌ Could not read/save the schedule. Use HH:mm (00:00–23:59), Jakarta GMT+7. Check the bot logs for storage errors.' });
+      }
+    }
     const queue = eloQueues.find(queue => queue.voiceChannelId && queue.queueName.toLowerCase() === name.toLowerCase());
     if (!queue) {
       return interaction.editReply({ content: '❌ Unknown or unconfigured queue. Select one from the queue suggestions.' });

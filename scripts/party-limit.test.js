@@ -72,7 +72,7 @@ function harness(initialFiles = {}) {
     });
     return reply;
   }
-  return { files, limits, cache, mongo, Party, system, run };
+  return { files, limits, cache, mongo, redis, PartyModel, Party, system, run };
 }
 
 test('/party setlimit 2 makes newly created parties show 1/2 on case-sensitive hosts', async () => {
@@ -159,6 +159,87 @@ test('only admins can change the limit; lowering it never removes existing membe
   assert.equal(party.members.length, 3);
   assert.equal(party.maxMembers, 2);
   assert.equal(await h.system.inviteToParty('leader', 'fourth'), false);
+});
+
+test('daily reset removes parties and invitations from memory, Redis and Mongo without changing party mode', async () => {
+  const h = harness();
+  const deleted = [];
+  h.PartyModel.deleteOne = async query => { deleted.push(query.leaderId); };
+  await h.system.createParty('first');
+  await h.system.inviteToParty('first', 'guest');
+  await h.system.createParty('second');
+  h.cache.set('party:mode', 'true');
+  assert.equal(await h.system.resetAllParties(), 2);
+  assert.equal(h.system.listParties().length, 0);
+  assert.equal(h.cache.has('party:first'), false);
+  assert.equal(h.cache.has('party:second'), false);
+  assert.equal(h.cache.get('party:mode'), 'true');
+  assert.deepEqual(deleted, ['first', 'second']);
+  assert.equal(await h.system.acceptInvite('guest', 'first'), false);
+  await h.system.loadParties();
+  assert.equal(h.system.listParties().length, 0);
+  assert.equal(await h.system.resetAllParties(), 0);
+});
+
+for (const store of ['redis', 'mongo']) {
+  test(`daily reset retries ${store} failures without deleting parties created after the reset began`, async () => {
+    const h = harness();
+    await h.system.createParty('first');
+    await h.system.createParty('second');
+    let fail = true;
+    if (store === 'redis') {
+      const del = h.redis.del;
+      h.redis.del = async key => {
+        if (fail && key === 'party:second') throw new Error('Redis unavailable');
+        return del(key);
+      };
+    } else {
+      h.PartyModel.deleteOne = async query => {
+        if (fail && query.leaderId === 'second') throw new Error('Mongo unavailable');
+      };
+    }
+    await assert.rejects(h.system.resetAllParties(), /unavailable/);
+    assert.equal(h.system.getPartyByLeader('first'), undefined);
+    assert.ok(h.system.getPartyByLeader('second'));
+    await h.system.createParty('new');
+    fail = false;
+    assert.equal(await h.system.resetAllParties(), 1);
+    assert.equal(h.system.getPartyByLeader('second'), undefined);
+    assert.ok(h.system.getPartyByLeader('new'));
+    assert.ok(h.cache.has('party:new'));
+  });
+}
+
+test('daily reset skips a replacement party created before its snapshot entry is processed', async () => {
+  const h = harness();
+  await h.system.createParty('first');
+  await h.system.createParty('second');
+  h.PartyModel.deleteOne = async query => {
+    if (query.leaderId === 'first') {
+      await h.system.disbandParty('second');
+      await h.system.createParty('second');
+    }
+  };
+  assert.equal(await h.system.resetAllParties(), 1);
+  assert.ok(h.system.getPartyByLeader('second'));
+  assert.ok(h.cache.has('party:second'));
+});
+
+test('daily reset restores persistence if a party is replaced while deletion is awaited', async () => {
+  const h = harness();
+  await h.system.createParty('leader');
+  let replace = true;
+  h.PartyModel.deleteOne = async () => {
+    if (replace) {
+      replace = false;
+      await h.system.disbandParty('leader');
+      await h.system.createParty('leader');
+      h.cache.delete('party:leader'); // Simulate the old deletion completing last.
+    }
+  };
+  await h.system.resetAllParties();
+  assert.ok(h.system.getPartyByLeader('leader'));
+  assert.ok(h.cache.has('party:leader'));
 });
 
 test('pending invites cannot overfill a party, including after a limit reduction', async () => {

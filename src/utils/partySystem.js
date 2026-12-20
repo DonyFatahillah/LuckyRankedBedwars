@@ -5,6 +5,7 @@ const PartyModel = require('../models/PartySchema');
 const { getGlobalPartyLimit } = require('./partyLimit');
 
 let parties = new Map();
+let pendingPartyReset = null;
 const { isPartyMatch, setPartyMatch } = require('./partyModeManager');
 
 // -------------------------
@@ -120,6 +121,30 @@ async function disbandParty(leaderId) {
   return success;
 }
 
+// Keep the original snapshot across storage retries, so parties created after
+// the reset began are not swept up by a retry. Never delete a replacement party.
+async function resetAllParties() {
+  if (!pendingPartyReset) pendingPartyReset = Array.from(parties.entries());
+  let count = 0;
+  while (pendingPartyReset.length) {
+    const [leaderId, party] = pendingPartyReset[0];
+    if (parties.get(leaderId) === party) {
+      await redis.del(`party:${leaderId}`);
+      await PartyModel.deleteOne({ leaderId });
+      if (parties.get(leaderId) === party) {
+        parties.delete(leaderId);
+      } else if (parties.has(leaderId)) {
+        // A replacement created while storage was awaited needs its state back.
+        await saveParties(leaderId);
+      }
+      count++;
+    }
+    pendingPartyReset.shift();
+  }
+  pendingPartyReset = null;
+  return count;
+}
+
 function getPartyByUser(userId) {
   for (const party of parties.values()) {
     if (party.isMember(userId)) return party;
@@ -212,6 +237,7 @@ module.exports = {
   setPartyMode,
   createParty,
   disbandParty,
+  resetAllParties,
   getPartyByUser,
   getPartyByLeader,
   leaveParty,
