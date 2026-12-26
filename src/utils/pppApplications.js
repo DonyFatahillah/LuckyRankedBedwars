@@ -1,6 +1,7 @@
 const { EmbedBuilder, escapeMarkdown, PermissionFlagsBits } = require('discord.js');
 const PlayerModel = require('../models/PlayerSchema');
 const PppApplication = require('../models/PppApplication');
+const { generateProfileImage } = require('./profileImage');
 
 const ROLE_KEYS = { PIT: 'PITS_ROLE_ID', PUP: 'PUPS_ROLE_ID', PUG: 'PUGS_ROLE_ID', PREMIUM: 'PREMIUM_ROLE_ID' };
 const REQUIREMENTS = {
@@ -11,8 +12,10 @@ const REQUIREMENTS = {
 const STAT_NAMES = { elo: 'Elo', mvps: 'MVPs', bedsBroken: 'Beds broken', kdr: 'KDR', wlr: 'WLR' };
 const LEGACY_BUTTON = /^ppp-vote:(\d+):(PIT|PUP|PUG):(\d+):(yes|no)$/;
 const VOTE_EMOJIS = ['✅', '❌'];
-const REACTION_PERMISSIONS = [PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ManageMessages];
+const BALLOT_PERMISSIONS = [PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AddReactions,
+  PermissionFlagsBits.ManageMessages, PermissionFlagsBits.AttachFiles];
 const locks = new Map();
+const queuedReactions = new Map();
 
 function highestTier(member) {
   const roles = member?.roles;
@@ -43,12 +46,21 @@ function statLines(stats, target) {
   }).join('\n');
 }
 
-function applicationEmbed(application, avatarUrl) {
-  return new EmbedBuilder()
+async function applicationPayload(application, player) {
+  const embed = new EmbedBuilder()
     .setTitle(`${escapeMarkdown(application.username)} applied for ${application.target}`)
-    .setColor(0xED4245)
-    .setDescription(statLines(application.stats))
-    .setImage(avatarUrl);
+    .setColor(0xED4245);
+  const payload = { embeds: [embed], allowedMentions: { parse: [] } };
+  try {
+    const attachment = await generateProfileImage(application.username, player);
+    attachment.setName('profile.png');
+    embed.setImage('attachment://profile.png');
+    payload.files = [attachment];
+  } catch (err) {
+    console.error('[PPP] Could not render application profile:', err);
+    embed.setDescription(statLines(application.stats));
+  }
+  return payload;
 }
 
 // Preserve ballots posted before reaction voting, including their recorded votes.
@@ -115,8 +127,8 @@ async function submitPppApplication(interaction) {
     if (!channel?.isTextBased() || typeof channel.send !== 'function') {
       return await interaction.editReply('❌ The PPP voting channel is unavailable. Please contact an administrator.');
     }
-    if (!channel.permissionsFor(interaction.client.user.id)?.has(REACTION_PERMISSIONS)) {
-      return await interaction.editReply('❌ The bot needs Read Message History, Add Reactions, and Manage Messages in the PPP voting channel.');
+    if (!channel.permissionsFor(interaction.client.user.id)?.has(BALLOT_PERMISSIONS)) {
+      return await interaction.editReply('❌ The bot needs Read Message History, Add Reactions, Manage Messages, and Attach Files in the PPP voting channel.');
     }
     const applicantId = interaction.user.id;
     const key = `${interaction.guild.id}:${applicantId}:${target}`;
@@ -134,9 +146,7 @@ async function submitPppApplication(interaction) {
       });
       let message;
       try {
-        message = await channel.send({
-          embeds: [applicationEmbed(application, interaction.user.displayAvatarURL({ size: 256 }))], allowedMentions: { parse: [] }
-        });
+        message = await channel.send(await applicationPayload(application, player));
         await PppApplication.updateOne({ _id: key, submissionId: application.submissionId }, { $set: { messageId: message.id } });
         for (const emoji of VOTE_EMOJIS) await message.react(emoji);
       } catch (err) {
@@ -161,15 +171,19 @@ async function handlePppReaction(reaction, user, { burst = false } = {}) {
   const { message, emoji } = reaction;
   if (!process.env.PPP_VOTE_LOG_CHANNEL_ID || message.channelId !== process.env.PPP_VOTE_LOG_CHANNEL_ID ||
       user.id === message.client.user.id || emoji.id || !VOTE_EMOJIS.includes(emoji.name)) return;
+  // Record arrival order before any database or Discord requests can reorder events.
+  const key = `reaction:${message.id}:${user.id}`;
+  const event = { choice: emoji.name };
+  if (!burst) queuedReactions.set(key, event);
   try {
-    const application = await PppApplication.findOne({
-      channelId: message.channelId, messageId: message.id, votingMode: 'reactions'
-    }).lean();
-    if (!application) return;
-    const ballot = message.partial ? await message.fetch() : message;
-    if (!ballot.guild || ballot.author.id !== ballot.client.user.id) return;
+    await withApplicationLock(key, async () => {
+      const application = await PppApplication.findOne({
+        channelId: message.channelId, messageId: message.id, votingMode: 'reactions'
+      }).lean();
+      if (!application) return;
+      const ballot = message.partial ? await message.fetch() : message;
+      if (!ballot.guild || ballot.author.id !== ballot.client.user.id) return;
 
-    await withApplicationLock(`reaction:${ballot.id}:${user.id}`, async () => {
       if (burst || user.bot) return reaction.users.remove(user.id);
       if (user.id !== application.applicantId) {
         const member = await ballot.guild.members.fetch(user.id).catch(err => {
@@ -181,15 +195,20 @@ async function handlePppReaction(reaction, user, { burst = false } = {}) {
         }
       }
 
-      const opposite = ballot.reactions.cache.get(VOTE_EMOJIS.find(choice => choice !== emoji.name));
+      const otherChoice = VOTE_EMOJIS.find(choice => choice !== emoji.name);
+      const opposite = ballot.reactions.cache.get(otherChoice);
       if (!opposite) return;
-      // Look up this voter even if the reaction's user cache is cold. If the
-      // new reaction was already withdrawn, leave their other choice alone.
-      const voters = await reaction.users.fetch({ limit: 1, after: (BigInt(user.id) - 1n).toString() });
-      if (voters.has(user.id)) await opposite.users.remove(user.id);
+      // Discord may already show both choices while processing the first event.
+      // Let the later event remove itself, even if it arrived during this lookup.
+      const voters = await opposite.users.fetch({ limit: 1, after: (BigInt(user.id) - 1n).toString() });
+      if (voters.has(user.id) && queuedReactions.get(key)?.choice !== otherChoice) {
+        await reaction.users.remove(user.id);
+      }
     });
   } catch (err) {
     if (err.code !== 10008 && err.code !== 10014) console.error('[PPP] Could not moderate ballot reaction:', err);
+  } finally {
+    if (queuedReactions.get(key) === event) queuedReactions.delete(key);
   }
 }
 
