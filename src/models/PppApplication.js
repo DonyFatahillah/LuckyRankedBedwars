@@ -8,6 +8,7 @@ const applicationSchema = new mongoose.Schema({
   submissionId: { type: String, required: true },
   channelId: { type: String, required: true },
   messageId: { type: String, default: null },
+  votingMode: { type: String, enum: ['buttons', 'reactions'], default: 'buttons' },
   username: { type: String, required: true },
   stats: {
     elo: Number,
@@ -18,5 +19,7 @@ const applicationSchema = new mongoose.Schema({
   },
   votes: { type: Map, of: { type: String, enum: ['yes', 'no'] }, default: {} }
 }, { timestamps: true });
+
+applicationSchema.index({ channelId: 1, messageId: 1 });
 
 module.exports = mongoose.model('PppApplication', applicationSchema, 'PppApplications');

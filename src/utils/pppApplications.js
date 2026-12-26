@@ -1,4 +1,4 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, escapeMarkdown, PermissionFlagsBits } = require('discord.js');
+const { EmbedBuilder, escapeMarkdown, PermissionFlagsBits } = require('discord.js');
 const PlayerModel = require('../models/PlayerSchema');
 const PppApplication = require('../models/PppApplication');
 
@@ -9,7 +9,9 @@ const REQUIREMENTS = {
   PUG: { elo: 800, mvps: 15, bedsBroken: 15, kdr: 1, wlr: 1 }
 };
 const STAT_NAMES = { elo: 'Elo', mvps: 'MVPs', bedsBroken: 'Beds broken', kdr: 'KDR', wlr: 'WLR' };
-const BUTTON = /^ppp-vote:(\d+):(PIT|PUP|PUG):(\d+):(yes|no)$/;
+const LEGACY_BUTTON = /^ppp-vote:(\d+):(PIT|PUP|PUG):(\d+):(yes|no)$/;
+const VOTE_EMOJIS = ['✅', '❌'];
+const REACTION_PERMISSIONS = [PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AddReactions, PermissionFlagsBits.ManageMessages];
 const locks = new Map();
 
 function highestTier(member) {
@@ -32,37 +34,32 @@ function rankedStats(player) {
 }
 
 function statLines(stats, target) {
-  const requirements = REQUIREMENTS[target];
-  return Object.entries(requirements).map(([key, minimum]) => {
+  return Object.entries(STAT_NAMES).map(([key, label]) => {
     const value = stats[key];
     // Don't round a failing ratio up to its displayed cutoff.
     const shown = key === 'kdr' || key === 'wlr' ? (Math.floor(value * 100 + 1e-9) / 100).toFixed(2) : value;
-    return `${value >= minimum ? '✅' : '❌'} **${STAT_NAMES[key]}:** ${shown} / ${minimum}`;
+    const requirement = target ? ` / ${REQUIREMENTS[target][key]}` : '';
+    return `**${label}:** ${shown}${requirement}`;
   }).join('\n');
 }
 
-function applicationEmbed(application) {
-  const { applicantId, target, username, stats, votes } = application;
+function applicationEmbed(application, avatarUrl) {
+  return new EmbedBuilder()
+    .setTitle(`${escapeMarkdown(application.username)} applied for ${application.target}`)
+    .setColor(0xED4245)
+    .setDescription(statLines(application.stats))
+    .setImage(avatarUrl);
+}
+
+// Preserve ballots posted before reaction voting, including their recorded votes.
+function legacyVoteEmbed(message, votes) {
   const choices = votes instanceof Map ? [...votes.values()] : Object.values(votes || {});
   const yes = choices.filter(vote => vote === 'yes').length;
   const no = choices.filter(vote => vote === 'no').length;
-  return new EmbedBuilder()
-    .setTitle(`${escapeMarkdown(username)} applied for ${target}`)
-    .setAuthor({ name: 'PPP application', iconURL: `https://mc-heads.net/avatar/${encodeURIComponent(username)}/128` })
-    .setColor(0x5865F2)
-    .setDescription(`**Applicant:** <@${applicantId}>\nPIT, PUP, PUG, and Premium members, as well as server administrators, can vote. Administrators assign ranks manually.`)
-    .addFields(
-      { name: 'Normal ranked stats at application', value: statLines(stats, target) },
-      { name: 'Votes', value: `✅ **${yes}** in favor  •  ❌ **${no}** against` }
-    );
-}
-
-function voteButtons(application) {
-  const prefix = `ppp-vote:${application.applicantId}:${application.target}:${application.submissionId}`;
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`${prefix}:yes`).setEmoji('✅').setLabel('In favor').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`${prefix}:no`).setEmoji('❌').setLabel('Against').setStyle(ButtonStyle.Danger)
-  );
+  const embed = EmbedBuilder.from(message.embeds[0]);
+  return embed.setFields(...embed.data.fields.map(field => field.name === 'Votes'
+    ? { ...field, value: `✅ **${yes}** in favor  •  ❌ **${no}** against` }
+    : field));
 }
 
 async function withApplicationLock(key, action) {
@@ -108,7 +105,7 @@ async function submitPppApplication(interaction) {
     const stats = rankedStats(player);
     if (Object.entries(REQUIREMENTS[target]).some(([stat, minimum]) => stats[stat] < minimum)) {
       const embed = new EmbedBuilder().setTitle(`Requirements for ${target}`).setColor(0xED4245)
-        .setDescription(`You do not yet meet the requirements. Only normal ranked stats count.\n\n${statLines(stats, target)}`);
+        .setDescription(`You do not yet meet the requirements. Your stats / required minimum:\n\n${statLines(stats, target)}`);
       return await interaction.editReply({ embeds: [embed] });
     }
 
@@ -117,6 +114,9 @@ async function submitPppApplication(interaction) {
     const channel = await interaction.guild.channels.fetch(channelId);
     if (!channel?.isTextBased() || typeof channel.send !== 'function') {
       return await interaction.editReply('❌ The PPP voting channel is unavailable. Please contact an administrator.');
+    }
+    if (!channel.permissionsFor(interaction.client.user.id)?.has(REACTION_PERMISSIONS)) {
+      return await interaction.editReply('❌ The bot needs Read Message History, Add Reactions, and Manage Messages in the PPP voting channel.');
     }
     const applicantId = interaction.user.id;
     const key = `${interaction.guild.id}:${applicantId}:${target}`;
@@ -130,21 +130,25 @@ async function submitPppApplication(interaction) {
         await PppApplication.deleteOne({ _id: key, submissionId: previous.submissionId });
       }
       const application = await PppApplication.create({
-        _id: key, applicantId, target, submissionId: interaction.id, channelId, username: player.ingameUsername, stats
+        _id: key, applicantId, target, submissionId: interaction.id, channelId, username: player.ingameUsername, stats, votingMode: 'reactions'
       });
       let message;
       try {
         message = await channel.send({
-          embeds: [applicationEmbed(application)], components: [voteButtons(application)], allowedMentions: { parse: [] }
+          embeds: [applicationEmbed(application, interaction.user.displayAvatarURL({ size: 256 }))], allowedMentions: { parse: [] }
         });
+        await PppApplication.updateOne({ _id: key, submissionId: application.submissionId }, { $set: { messageId: message.id } });
+        for (const emoji of VOTE_EMOJIS) await message.react(emoji);
       } catch (err) {
-        await PppApplication.deleteOne({ _id: key, submissionId: application.submissionId }).catch(console.error);
+        // Don't leave a broken ballot visible or block the user from retrying.
+        try {
+          if (message) await message.delete();
+          await PppApplication.deleteOne({ _id: key, submissionId: application.submissionId });
+        } catch (cleanupError) {
+          console.error('[PPP] Could not clean up an incomplete ballot:', cleanupError);
+        }
         throw err;
       }
-      // The ballot remains usable if saving the message ID fails: the first vote
-      // can bind the bot-authored message to this submission and save its ID.
-      await PppApplication.updateOne({ _id: key, submissionId: application.submissionId }, { $set: { messageId: message.id } })
-        .catch(err => console.error('[PPP] Could not save ballot message ID:', err));
       return await interaction.editReply(`✅ Your application for **${target}** was posted: ${message.url}`);
     });
   } catch (err) {
@@ -153,32 +157,67 @@ async function submitPppApplication(interaction) {
   }
 }
 
+async function handlePppReaction(reaction, user, { burst = false } = {}) {
+  const { message, emoji } = reaction;
+  if (!process.env.PPP_VOTE_LOG_CHANNEL_ID || message.channelId !== process.env.PPP_VOTE_LOG_CHANNEL_ID ||
+      user.id === message.client.user.id || emoji.id || !VOTE_EMOJIS.includes(emoji.name)) return;
+  try {
+    const application = await PppApplication.findOne({
+      channelId: message.channelId, messageId: message.id, votingMode: 'reactions'
+    }).lean();
+    if (!application) return;
+    const ballot = message.partial ? await message.fetch() : message;
+    if (!ballot.guild || ballot.author.id !== ballot.client.user.id) return;
+
+    await withApplicationLock(`reaction:${ballot.id}:${user.id}`, async () => {
+      if (burst || user.bot) return reaction.users.remove(user.id);
+      if (user.id !== application.applicantId) {
+        const member = await ballot.guild.members.fetch(user.id).catch(err => {
+          if (err.code !== 10007 && err.code !== 10013) console.error('[PPP] Could not verify voter:', err);
+          return null;
+        });
+        if (!highestTier(member) && !member?.permissions.has(PermissionFlagsBits.Administrator)) {
+          return reaction.users.remove(user.id);
+        }
+      }
+
+      const opposite = ballot.reactions.cache.get(VOTE_EMOJIS.find(choice => choice !== emoji.name));
+      if (!opposite) return;
+      // Look up this voter even if the reaction's user cache is cold. If the
+      // new reaction was already withdrawn, leave their other choice alone.
+      const voters = await reaction.users.fetch({ limit: 1, after: (BigInt(user.id) - 1n).toString() });
+      if (voters.has(user.id)) await opposite.users.remove(user.id);
+    });
+  } catch (err) {
+    if (err.code !== 10008 && err.code !== 10014) console.error('[PPP] Could not moderate ballot reaction:', err);
+  }
+}
+
 async function handlePppVote(interaction) {
   if (!interaction.isButton()) return;
-  const match = BUTTON.exec(interaction.customId);
+  const match = LEGACY_BUTTON.exec(interaction.customId);
   if (!match) return;
   const [, applicantId, target, submissionId, vote] = match;
   try {
     if (!interaction.inGuild() || interaction.message.author.id !== interaction.client.user.id) {
       return await interaction.reply({ content: '❌ This is not a valid PPP ballot.', flags: [64] });
     }
-    if (!highestTier(interaction.member) && !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return await interaction.reply({ content: '❌ Only PIT, PUP, PUG, or Premium members and server administrators can vote.', flags: [64] });
-    }
-    if (interaction.user.id === applicantId) {
-      return await interaction.reply({ content: '❌ You cannot vote on your own application.', flags: [64] });
+    if (interaction.user.id !== applicantId && !highestTier(interaction.member) &&
+        !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+      return await interaction.reply({ content: '❌ Only the applicant, PPP members, and server administrators can vote.', flags: [64] });
     }
     await interaction.deferReply({ flags: [64] });
     const key = `${interaction.guild.id}:${applicantId}:${target}`;
     return await withApplicationLock(key, async () => {
       const application = await PppApplication.findOneAndUpdate(
-        { _id: key, submissionId, channelId: interaction.channelId, $or: [{ messageId: interaction.message.id }, { messageId: null }] },
+        { _id: key, submissionId, channelId: interaction.channelId, votingMode: { $ne: 'reactions' },
+          $or: [{ messageId: interaction.message.id }, { messageId: null }] },
         { $set: { [`votes.${interaction.user.id}`]: vote, messageId: interaction.message.id } },
         { new: true }
       ).lean();
       if (!application) return await interaction.editReply('❌ This PPP ballot is no longer available.');
       try {
-        await interaction.message.edit({ embeds: [applicationEmbed(application)], allowedMentions: { parse: [] } });
+        await interaction.message.edit({ embeds: [legacyVoteEmbed(interaction.message, application.votes)], allowedMentions: { parse: [] } });
       } catch (err) {
         console.error('[PPP] Vote saved but ballot could not be refreshed:', err);
         return await interaction.editReply('⚠️ Your vote is saved, but the public tally could not be refreshed.');
@@ -193,4 +232,4 @@ async function handlePppVote(interaction) {
   }
 }
 
-module.exports = { submitPppApplication, handlePppVote };
+module.exports = { submitPppApplication, handlePppVote, handlePppReaction };

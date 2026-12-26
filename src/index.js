@@ -1,7 +1,7 @@
 (async () => {
   require('dotenv').config({ path: __dirname + '/../.env' });
 
-  const { Client, IntentsBitField, ActivityType, Collection, EmbedBuilder } = require('discord.js');
+  const { Client, IntentsBitField, Partials, ActivityType, Collection, EmbedBuilder } = require('discord.js');
   const fs = require('fs');
   const path = require('path');
   const addBedBrokenField = require('./scripts/addBedBreakField');
@@ -71,10 +71,12 @@
     intents: [
       IntentsBitField.Flags.Guilds,
       IntentsBitField.Flags.GuildMessages,
+      IntentsBitField.Flags.GuildMessageReactions,
       IntentsBitField.Flags.MessageContent,
       IntentsBitField.Flags.GuildMembers,
       IntentsBitField.Flags.GuildVoiceStates,
     ],
+    partials: [Partials.Message, Partials.Reaction],
   });
 
   console.log('[Startup] ✅ Discord client created');

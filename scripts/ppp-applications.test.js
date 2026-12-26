@@ -12,6 +12,7 @@ const voteChannelId = '222222222222222222';
 const guildId = '333333333333333333';
 const voterId = '444444444444444444';
 const anotherVoterId = '555555555555555555';
+const avatarUrl = `https://cdn.discordapp.com/avatars/${applicantId}/avatar.png?size=256`;
 const roleEnv = { PITS_ROLE_ID: 'pit', PUPS_ROLE_ID: 'pup', PUGS_ROLE_ID: 'pug', PREMIUM_ROLE_ID: 'premium' };
 const pitStats = { ingameUsername: 'Player_One', elo: 500, mvps: 10, bedsBroken: 10, kills: 99, deaths: 100, wins: 99, losses: 100 };
 const pupStats = { ...pitStats, elo: 700, mvps: 15, bedsBroken: 15, wins: 100 };
@@ -32,12 +33,34 @@ function load(relative, mocks, env = {}) {
 }
 
 function harness({ player = pitStats, env = {}, records = new Map(), messages = new Map(), failures = {} } = {}) {
-  const calls = { replies: [], posts: [], edits: [], playerQueries: [], votes: [], defers: [] };
+  const calls = { replies: [], posts: [], edits: [], playerQueries: [], votes: [], defers: [], seeded: [], removals: [], memberFetches: [], messageFetches: [] };
   let sequence = 10;
   const snowflake = () => `98765432101234${1000 + sequence++}`;
-  const guild = { id: guildId, channels: { fetch: async id => id === voteChannelId && !failures.channel ? channel : null } };
+  const client = { user: { id: botId } };
+  const members = new Map();
+  const guild = { id: guildId, channels: { fetch: async id => id === voteChannelId && !failures.channel ? channel : null },
+    members: { fetch: async id => {
+      calls.memberFetches.push(id);
+      return members.get(id) || null;
+    } }
+  };
+  function getReaction(message, name, emojiId = null) {
+    const cache = message.reactions.cache;
+    if (!cache.has(emojiId || name)) {
+      const ids = new Set();
+      cache.set(emojiId || name, { message, emoji: { name, id: emojiId }, ids,
+        users: {
+          fetch: async ({ limit, after }) => new Map([...ids].sort().filter(id => BigInt(id) > BigInt(after))
+            .slice(0, limit).map(id => [id, { id }])),
+          remove: async id => { calls.removals.push([message.id, name, id]); ids.delete(id); }
+        }
+      });
+    }
+    return cache.get(emojiId || name);
+  }
   const channel = {
     isTextBased: () => true,
+    permissionsFor: () => ({ has: permissions => !failures.permissions && permissions.includes(discord.PermissionFlagsBits.ManageMessages) }),
     messages: { fetch: async ({ message, force }) => {
       assert.equal(force, true);
       if (failures.history) throw Object.assign(new Error('Missing Access'), { code: 50001 });
@@ -50,7 +73,14 @@ function harness({ player = pitStats, env = {}, records = new Map(), messages = 
       const id = snowflake();
       const message = {
         id, url: `https://discord.com/channels/${guildId}/${voteChannelId}/${id}`,
-        author: { id: botId }, components: payload.components.map(row => row.toJSON()),
+        author: { id: botId }, guild, client, channelId: voteChannelId,
+        reactions: { cache: new Map() },
+        delete: async () => { messages.delete(id); },
+        react: async emoji => {
+          if (failures.react === emoji) throw new Error('Reaction failed');
+          calls.seeded.push(emoji);
+          getReaction(message, emoji).ids.add(botId);
+        },
         edit: async data => {
           if (failures.edit) throw new Error('Edit failed');
           calls.edits.push(data.embeds[0].toJSON());
@@ -62,6 +92,8 @@ function harness({ player = pitStats, env = {}, records = new Map(), messages = 
     }
   };
   const Application = {
+    findOne: filter => ({ lean: async () => [...records.values()].find(record =>
+      Object.entries(filter).every(([key, value]) => record[key] === value)) || null }),
     findById: id => ({ lean: async () => records.get(id) || null }),
     create: async data => {
       assert.ok(!records.has(data._id), 'unique ballot key');
@@ -80,7 +112,7 @@ function harness({ player = pitStats, env = {}, records = new Map(), messages = 
     findOneAndUpdate: (filter, update) => ({ lean: async () => {
       const data = records.get(filter._id);
       if (!data || data.submissionId !== filter.submissionId || data.channelId !== filter.channelId ||
-          !filter.$or.some(({ messageId }) => data.messageId === messageId)) return null;
+          data.votingMode === filter.votingMode.$ne || !filter.$or.some(({ messageId }) => data.messageId === messageId)) return null;
       calls.votes.push(update);
       for (const [key, value] of Object.entries(update.$set)) {
         if (key === 'messageId') data.messageId = value;
@@ -97,7 +129,8 @@ function harness({ player = pitStats, env = {}, records = new Map(), messages = 
   function interaction({ user = applicantId, roles = [], rawRoles = false, admin = false, inGuild = true,
     message = null, customId = '', channelId = voteChannelId } = {}) {
     const result = {
-      id: snowflake(), guild, channelId, user: { id: user }, client: { user: { id: botId } }, message, customId,
+      id: snowflake(), guild, channelId, user: { id: user, displayAvatarURL: ({ size }) => { assert.equal(size, 256); return avatarUrl; } },
+      client, message, customId,
       inGuild: () => inGuild, isButton: () => !!message,
       member: { roles: rawRoles ? roles : { cache: new Set(roles) } },
       memberPermissions: { has: permission => admin && permission === discord.PermissionFlagsBits.Administrator },
@@ -109,11 +142,32 @@ function harness({ player = pitStats, env = {}, records = new Map(), messages = 
   }
 
   const apply = options => service.submitPppApplication(interaction(options));
-  async function vote({ choice = 'yes', message = calls.posts[0]?.message, ...options } = {}) {
-    const button = message.components[0].components[choice === 'yes' ? 0 : 1];
-    return service.handlePppVote(interaction({ user: voterId, message, customId: button.custom_id, ...options }));
+  async function react({ user = voterId, bot = false, roles = [], admin = false, burst = false, choice = '✅', emojiId = null,
+    member = true, partial = false, message = calls.posts[0]?.message, present = true } = {}) {
+    if (member) members.set(user, { roles: { cache: new Set(roles) }, permissions: { has: () => admin } });
+    else members.delete(user);
+    const reaction = getReaction(message, choice, emojiId);
+    if (present) reaction.ids.add(user);
+    const eventMessage = partial ? { id: message.id, channelId: message.channelId, client, partial: true,
+      fetch: async () => { calls.messageFetches.push(message.id); return { ...message, client, guild }; } } : message;
+    return service.handlePppReaction({ ...reaction, message: eventMessage }, { id: user, bot }, { burst });
   }
-  return { apply, vote, calls, records, messages, service };
+  function legacy({ applicant = applicantId, votingMode, votes = {} } = {}) {
+    const id = snowflake(), submissionId = snowflake();
+    const data = { _id: `${guildId}:${applicant}:PIT`, applicantId: applicant, target: 'PIT', channelId: voteChannelId,
+      messageId: id, submissionId, votingMode, votes };
+    const message = { id, channelId: voteChannelId, client, guild, author: { id: botId }, reactions: { cache: new Map() },
+      embeds: [{ title: 'Old ballot', fields: [{ name: 'Votes', value: 'Old tally' }] }],
+      edit: async payload => { calls.edits.push(payload.embeds[0].toJSON()); }
+    };
+    records.set(data._id, data);
+    messages.set(id, message);
+    const vote = ({ choice = 'yes', ...options } = {}) => service.handlePppVote(interaction({
+      user: voterId, message, customId: `ppp-vote:${applicant}:PIT:${submissionId}:${choice}`, ...options
+    }));
+    return { data, message, vote };
+  }
+  return { apply, react, legacy, calls, records, messages, service };
 }
 
 const replyText = h => {
@@ -126,15 +180,18 @@ function assertTally(embed, yes, no) {
   assert.equal(embed.fields.find(field => field.name === 'Votes').value, `✅ **${yes}** in favor  •  ❌ **${no}** against`);
 }
 
-test('command and event are discovered by the existing loaders', () => {
-  const service = { submitPppApplication() {}, handlePppVote() {} };
+test('command and events are discovered by the existing loaders', () => {
+  const service = { submitPppApplication() {}, handlePppVote() {}, handlePppReaction() {} };
   const command = load('src/commands/public/apply-ppp.js', { '../../utils/pppApplications': service });
   const event = load('src/events/pppVote.js', { '../utils/pppApplications': service });
+  const reaction = load('src/events/pppReaction.js', { '../utils/pppApplications': service });
   assert.equal(command.data.toJSON().name, 'apply-ppp');
   assert.equal(command.data.toJSON().dm_permission, false);
   assert.equal(command.execute, service.submitPppApplication);
   assert.equal(event.name, discord.Events.InteractionCreate);
   assert.equal(event.execute, service.handlePppVote);
+  assert.equal(reaction.name, discord.Events.MessageReactionAdd);
+  assert.equal(reaction.execute, service.handlePppReaction);
 });
 
 for (const [target, player, roles] of [
@@ -147,15 +204,22 @@ for (const [target, player, roles] of [
     assert.match(replyText(h), new RegExp(`application for \\*\\*${target}\\*\\* was posted`));
     const embed = postedEmbed(h);
     assert.equal(embed.title, `Player\\_One applied for ${target}`);
-    assert.equal(embed.author.icon_url, 'https://mc-heads.net/avatar/Player_One/128');
-    assert.match(embed.description, /Premium members.*can vote/);
-    assert.match(embed.description, /Administrators assign ranks manually/);
-    assertTally(embed, 0, 0);
+    assert.equal(embed.image.url, avatarUrl);
+    assert.equal(embed.author, undefined);
+    assert.equal(embed.thumbnail, undefined);
+    assert.equal(embed.fields, undefined);
+    assert.equal(embed.color, 0xED4245);
+    assert.deepEqual(embed.description.split('\n'), [
+      `**Elo:** ${player.elo}`, `**MVPs:** ${player.mvps}`, `**Beds broken:** ${player.bedsBroken}`,
+      `**KDR:** ${(player.kills / player.deaths).toFixed(2)}`, `**WLR:** ${(player.wins / player.losses).toFixed(2)}`
+    ]);
     assert.equal(h.calls.playerQueries[0].userId, applicantId);
-    const payload = h.calls.posts[0].payload;
+    const { message, payload } = h.calls.posts[0];
     assert.equal(payload.allowedMentions.parse.length, 0);
-    const buttons = payload.components[0].toJSON().components;
-    assert.deepEqual(buttons.map(button => button.emoji.name), ['✅', '❌']);
+    assert.equal(payload.components, undefined);
+    assert.deepEqual(h.calls.seeded, ['✅', '❌']);
+    assert.equal([...h.records.values()][0].messageId, message.id);
+    assert.equal([...h.records.values()][0].votingMode, 'reactions');
   });
 }
 
@@ -173,7 +237,8 @@ for (const [target, player, roles, shortfalls] of [
       await h.apply({ roles });
       const embed = h.calls.replies.at(-1).embeds[0].toJSON();
       assert.equal(embed.title, `Requirements for ${target}`);
-      assert.equal(embed.description.match(/❌/g).length, 1);
+      assert.doesNotMatch(embed.description, /✅|❌|normal ranked/i);
+      assert.match(embed.description, /required minimum/);
       assert.equal(h.calls.posts.length, 0);
       assert.equal(h.records.size, 0);
     });
@@ -187,8 +252,8 @@ test('zero deaths and losses match profile convention; 0/0 does not qualify', as
   const ineligible = harness({ player: { ...pitStats, deaths: 0, losses: 0, kills: 0, wins: 0 } });
   await ineligible.apply();
   const embed = ineligible.calls.replies.at(-1).embeds[0].toJSON();
-  assert.match(embed.description, /❌ \*\*KDR:\*\* 0.00/);
-  assert.match(embed.description, /❌ \*\*WLR:\*\* 0.00/);
+  assert.match(embed.description, /\*\*KDR:\*\* 0\.00 \/ 0\.99/);
+  assert.match(embed.description, /\*\*WLR:\*\* 0\.00 \/ 0\.99/);
 });
 
 for (const [options, interaction, expected] of [
@@ -200,7 +265,8 @@ for (const [options, interaction, expected] of [
   [{ player: { ...pitStats, ingameUsername: null } }, {}, /Link your Minecraft/],
   [{ env: { PUGS_ROLE_ID: '' } }, {}, /roles are not configured/],
   [{ env: { PPP_VOTE_LOG_CHANNEL_ID: '' } }, {}, /channel is not configured/],
-  [{ failures: { channel: true } }, {}, /channel is unavailable/]
+  [{ failures: { channel: true } }, {}, /channel is unavailable/],
+  [{ failures: { permissions: true } }, {}, /Manage Messages/]
 ]) {
   test(`unavailable or out-of-scope applications return ${expected}`, async () => {
     const h = harness(options);
@@ -221,9 +287,9 @@ test('concurrent applications for the same tier post once, and a deleted ballot 
   await h.apply();
   assert.equal(h.calls.posts.length, 2);
   assert.equal(h.records.size, 1);
-  await h.vote({ roles: ['pit'], message: old });
-  assert.match(replyText(h), /no longer available/);
-  assert.equal(h.calls.votes.length, 0);
+  await h.react({ roles: ['pit'], message: old });
+  assert.equal(h.calls.memberFetches.length, 0);
+  assert.equal(h.calls.removals.length, 0);
 });
 
 test('staff can process the next tier without deleting the prior tier ballot after manual promotion', async () => {
@@ -249,86 +315,111 @@ test('a failed post is retryable; a history permission error does not replace an
   assert.equal(h.records.size, 1);
 });
 
-test('PPP ranks and administrator can vote; changing a vote never counts twice', async () => {
-  const h = harness();
-  await h.apply();
-  await h.vote({ roles: ['pup'], rawRoles: true });
-  assertTally(h.calls.edits.at(-1), 1, 0);
-  await h.vote({ admin: true, user: anotherVoterId, choice: 'no' });
-  assertTally(h.calls.edits.at(-1), 1, 1);
-  await h.vote({ roles: ['pug'], choice: 'no' });
-  assertTally(h.calls.edits.at(-1), 0, 2);
-  await h.vote({ roles: ['pit'], choice: 'no' });
-  assertTally(h.calls.edits.at(-1), 0, 2);
-  assert.equal(h.calls.posts.length, 1);
-  assert.equal(h.calls.playerQueries.length, 1);
-  assert.match(replyText(h), /recorded: \*\*against/);
-});
-
-test('Premium alone grants the same voting rights as other PPP ranks', async () => {
-  const h = harness();
-  await h.apply();
-  await h.vote({ roles: ['premium'], rawRoles: true });
-  assertTally(h.calls.edits.at(-1), 1, 0);
-  await h.vote({ roles: ['premium'], choice: 'no' });
-  assertTally(h.calls.edits.at(-1), 0, 1);
-});
-
-for (const [options, expected] of [
-  [{}, /Only PIT, PUP, PUG, or Premium/],
-  [{ roles: ['pit'], user: applicantId }, /own application/],
-  [{ admin: true, user: applicantId }, /own application/],
-  [{ roles: ['pit'], inGuild: false }, /not a valid PPP ballot/],
-  [{ roles: ['pit'], channelId: 'other' }, /no longer available/]
+for (const [name, options] of [
+  ['PIT', { roles: ['pit'] }], ['PUP', { roles: ['pup'] }], ['PUG', { roles: ['pug'] }],
+  ['Premium', { roles: ['premium'] }], ['administrator', { admin: true }],
+  ['applicant without PPP', { user: applicantId }]
 ]) {
-  test(`unauthorized vote is rejected: ${JSON.stringify(options)}`, async () => {
+  test(`${name} can cast a visible vote or switch to the opposite reaction`, async () => {
     const h = harness();
     await h.apply();
-    await h.vote(options);
-    assert.match(replyText(h), expected);
-    assert.equal(h.calls.votes.length, 0);
-    assert.equal(h.calls.edits.length, 0);
+    const { message } = h.calls.posts[0];
+    const user = options.user || voterId;
+    await h.react(options);
+    assert.equal(message.reactions.cache.get('✅').ids.has(user), true);
+    await h.react({ ...options, choice: '❌' });
+    assert.equal(message.reactions.cache.get('✅').ids.has(user), false);
+    assert.equal(message.reactions.cache.get('❌').ids.has(user), true);
+    assert.equal(h.calls.votes.length, 0, 'native voters are stored by Discord, not the legacy vote map');
+    assert.equal(h.calls.edits.length, 0, 'votes do not change the stats embed');
   });
 }
 
-test('non-bot-authored messages are rejected and unrelated buttons are ignored', async () => {
+for (const options of [{}, { member: false }, { roles: ['pit'], bot: true }, { roles: ['pit'], burst: true }]) {
+  test(`disallowed reactions are removed: ${JSON.stringify(options)}`, async () => {
+    const h = harness();
+    await h.apply();
+    const { message } = h.calls.posts[0];
+    await h.react(options);
+    assert.deepEqual([...message.reactions.cache.get('✅').ids], [botId]);
+    assert.deepEqual(h.calls.removals, [[message.id, '✅', voterId]]);
+  });
+}
+
+test('ignores the bot seeds, other emojis, other channels, and unrelated or untrusted messages', async () => {
   const h = harness();
   await h.apply();
-  await h.vote({ customId: 'other-feature', roles: ['pug'] });
-  assert.equal(h.calls.replies.length, 1);
-  const message = { ...h.calls.posts[0].message, author: { id: voterId } };
-  await h.vote({ message, roles: ['pug'] });
-  assert.match(replyText(h), /not a valid PPP ballot/);
-  assert.equal(h.calls.votes.length, 0);
+  const { message } = h.calls.posts[0];
+  await h.react({ user: botId, bot: true });
+  await h.react({ choice: '⭐' });
+  await h.react({ emojiId: '999' });
+  await h.react({ message: { ...message, channelId: 'other' } });
+  await h.react({ message: { ...message, id: 'other' } });
+  await h.react({ message: { ...message, author: { id: voterId } } });
+  const legacy = h.legacy({ applicant: anotherVoterId });
+  await h.react({ message: legacy.message });
+  assert.equal(h.calls.removals.length, 0);
+  assert.equal(h.calls.memberFetches.length, 0);
 });
 
-test('votes survive a fresh module load and concurrent voting leaves the full tally visible', async () => {
+test('a fresh module can moderate a partial message and retains Discord votes', async () => {
   const h = harness();
   await h.apply();
-  const message = h.calls.posts[0].message;
-  await h.vote({ roles: ['pit'] });
+  const { message } = h.calls.posts[0];
+  await h.react({ roles: ['pit'] });
   const restarted = harness({ records: h.records, messages: h.messages });
   await Promise.all([
-    restarted.vote({ message, roles: ['pup'], user: anotherVoterId, choice: 'no' }),
-    restarted.vote({ message, roles: ['pug'], user: voterId, choice: 'no' })
+    restarted.react({ message, partial: true, roles: ['pup'], user: anotherVoterId }),
+    restarted.react({ message, partial: true, roles: ['pug'], choice: '❌' })
   ]);
-  assertTally(h.calls.edits.at(-1), 0, 2);
-  assert.equal(restarted.calls.votes.length, 2);
+  assert.deepEqual([...message.reactions.cache.get('✅').ids], [botId, anotherVoterId]);
+  assert.deepEqual([...message.reactions.cache.get('❌').ids], [botId, voterId]);
+  assert.deepEqual(restarted.calls.messageFetches, [message.id, message.id]);
 });
 
-test('vote can recover the message ID and survives a Discord tally edit failure', async () => {
-  const failures = { saveMessage: true, edit: true };
-  const h = harness({ failures });
+test('quickly adding both reactions does not remove both votes', async () => {
+  const h = harness();
   await h.apply();
-  const record = [...h.records.values()][0];
-  assert.equal(record.messageId, null);
-  await h.vote({ roles: ['pit'] });
-  assert.match(replyText(h), /vote is saved.*could not be refreshed/);
-  assert.equal(record.messageId, h.calls.posts[0].message.id);
-  assert.equal(record.votes[voterId], 'yes');
-  failures.edit = false;
-  await h.vote({ roles: ['pit'] });
-  assertTally(h.calls.edits.at(-1), 1, 0);
+  const { message } = h.calls.posts[0];
+  await Promise.all(['✅', '❌'].map(choice => h.react({ roles: ['pit'], choice })));
+  const choices = [...message.reactions.cache.values()].filter(reaction => reaction.ids.has(voterId));
+  assert.equal(choices.length, 1);
+});
+
+for (const failures of [{ saveMessage: true }, { react: '❌' }]) {
+  test(`an incomplete ballot is removed so the applicant can retry: ${JSON.stringify(failures)}`, async () => {
+    const h = harness({ failures });
+    await h.apply();
+    assert.match(replyText(h), /Could not submit/);
+    assert.equal(h.messages.size, 0);
+    assert.equal(h.records.size, 0);
+    failures.saveMessage = false;
+    failures.react = null;
+    await h.apply();
+    assert.match(replyText(h), /was posted/);
+    assert.equal(h.messages.size, 1);
+    assert.equal(h.records.size, 1);
+  });
+}
+
+test('legacy ballots retain saved votes and support self-voting without creating new button ballots', async () => {
+  const h = harness();
+  const ballot = h.legacy({ votes: { [anotherVoterId]: 'yes' } });
+  await ballot.vote();
+  assert.match(replyText(h), /Only the applicant/);
+  assert.equal(h.calls.votes.length, 0);
+  await ballot.vote({ user: applicantId, choice: 'no' });
+  assertTally(h.calls.edits.at(-1), 1, 1);
+  await ballot.vote({ roles: ['premium'], rawRoles: true });
+  assertTally(h.calls.edits.at(-1), 2, 1);
+});
+
+test('legacy vote buttons cannot write to a reaction ballot', async () => {
+  const h = harness();
+  const ballot = h.legacy({ votingMode: 'reactions' });
+  await ballot.vote({ admin: true });
+  assert.match(replyText(h), /no longer available/);
+  assert.equal(h.calls.votes.length, 0);
 });
 
 test('Mongoose casts one vote as a map entry without replacing other votes', () => {
