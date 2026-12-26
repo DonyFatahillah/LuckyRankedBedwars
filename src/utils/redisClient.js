@@ -108,13 +108,34 @@ async function setupResultListener(client) {
   const resultsChannel = process.env.REDIS_RESULTS_CHANNEL || 'minecraft.results';
   const onlineChannel = 'player.online';
   const voidChannel = 'minecraft.matches.void';
-  
-  console.log(`[Redis-Sub] Subscribing to ${resultsChannel}, ${voidChannel}, and ${onlineChannel}...`);
-  await redisSub.subscribe(resultsChannel, onlineChannel, voidChannel);
+  const serverStatusChannel = 'server.status';
+
+  console.log(`[Redis-Sub] Subscribing to ${resultsChannel}, ${voidChannel}, ${onlineChannel}, and ${serverStatusChannel}...`);
+  await redisSub.subscribe(resultsChannel, onlineChannel, voidChannel, serverStatusChannel);
 
   redisSub.on('message', async (chan, message) => {
     try {
       const data = JSON.parse(message);
+
+      if (chan === serverStatusChannel) {
+        const status = data?.server_status;
+        if (status !== 'online' && status !== 'offline') return;
+
+        const channelId = process.env.BOT_STATUS_CHANNEL_ID;
+        if (!channelId) {
+          console.warn('[Redis-Sub] BOT_STATUS_CHANNEL_ID is not configured.');
+          return;
+        }
+
+        const channel = await client.channels.fetch(channelId);
+        if (!channel?.isSendable()) {
+          console.warn('[Redis-Sub] BOT_STATUS_CHANNEL_ID does not point to a sendable channel.');
+          return;
+        }
+
+        await channel.send(`Ranked Bedwars Game is ${status}!`);
+        return;
+      }
 
       if (chan === resultsChannel) {
         console.log(`[Redis-Sub] Received result for Match #${data.matchId}`);
