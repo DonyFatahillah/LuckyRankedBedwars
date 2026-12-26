@@ -182,7 +182,7 @@ const replyText = h => {
 const postedEmbed = h => h.calls.posts[0].payload.embeds[0].toJSON();
 
 function assertTally(embed, yes, no) {
-  assert.equal(embed.fields.find(field => field.name === 'Votes').value, `✅ **${yes}** in favor  •  ❌ **${no}** against`);
+  assert.equal(embed.fields.find(field => field.name === 'Votes').value, `**${yes}** in favor  •  **${no}** against`);
 }
 
 test('command and events are discovered by the existing loaders', () => {

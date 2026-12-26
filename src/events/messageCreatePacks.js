@@ -76,7 +76,7 @@ module.exports = {
     if (!isEligible(message)) {
       await message.delete().catch(() => {});
       const warning = await message.channel.send({
-        content: `⚠️ Only messages containing:
+        content: `Only messages containing:
         • an **image + MediaFire/Drive link**,  
         • a **MediaFire/Drive link** alone, or  
         • a **.zip/.rar file** are allowed in this channel.`,

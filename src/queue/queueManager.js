@@ -164,13 +164,13 @@ async function moveIneligiblePlayer(member, reason, queueConfig = null) {
 
   let msg;
   if (reason === 'offline') {
-    msg = "⚠️ You were moved to the waiting room because you are not online in-game. Please join the server to queue.";
+    msg = "You were moved to the waiting room because you are not online in-game. Please join the server to queue.";
   } else if (reason === 'ELO ineligible' && queueConfig) {
-    msg = `❌ You must be between ${queueConfig.minElo}-${queueConfig.maxElo} ELO for the ${queueConfig.type} queue.`;
+    msg = `You must be between ${queueConfig.minElo}-${queueConfig.maxElo} ELO for the ${queueConfig.type} queue.`;
   } else if (reason === 'party') {
-    msg = "⚠️ **Parties are not allowed in this queue.** Please leave your party or join a queue that allows parties.";
+    msg = "**Parties are not allowed in this queue.** Please leave your party or join a queue that allows parties.";
   } else {
-    msg = `🚫 You were moved to the waiting room because you are ${reason} from the ranked queue.`;
+    msg = `You were moved to the waiting room because you are ${reason} from the ranked queue.`;
   }
 
   await member.send(msg).catch(() => {});
@@ -636,7 +636,7 @@ async function createMatch(guild, players, teamSize, options = {}) {
         const row = new ActionRowBuilder().addComponents(selectMenu);
 
         const pickingEmbed = {
-          title: "🎮 Picking Phase Started",
+          title: "Picking Phase Started",
           description: `Captain <@${firstPickCaptain}>, it's your turn to pick a player!\nUse the dropdown below to choose from the pool.`,
           fields: [
             { name: "Pool", value: unpicked.map(id => `<@${id}>`).join('\n') || "None", inline: true },
@@ -717,10 +717,10 @@ async function createMatch(guild, players, teamSize, options = {}) {
         {
           title: `Welcome to Match #${hex}`,
           description:
-            `🗺️ **Map:** ${selectedMap}\n\n` +
-            `👑 **Team Captains:**\n• Team 1: ${teamCaptainsMention[0]}\n• Team 2: ${teamCaptainsMention[1]}\n\n` +
-            `👥 **Teams:**\n• **Team 1:** ${teamMentions[0].join(', ')}\n• **Team 2:** ${teamMentions[1].join(', ')}\n\n` +
-            `📜 **Match Rules:**\n• Note: Standard rules apply.\n\n` +
+            `**Map:** ${selectedMap}\n\n` +
+            `**Team Captains:**\n• Team 1: ${teamCaptainsMention[0]}\n• Team 2: ${teamCaptainsMention[1]}\n\n` +
+            `**Teams:**\n• **Team 1:** ${teamMentions[0].join(', ')}\n• **Team 2:** ${teamMentions[1].join(', ')}\n\n` +
+            `**Match Rules:**\n• Note: Standard rules apply.\n\n` +
             `${rules.rulesEmbed || ''}`,
           color: 0x00ff00
         }
@@ -797,15 +797,15 @@ function getRulesForMatchType(teamSize) {
       list?.length ? `**${title}:**\n> ${list.map(i => i.trim()).join('\n> ')}\n` : '';
 
     const rulesText = [
-      formatSection('✅ Allowed', section.allowed),
-      formatSection('💎 After Diamond I', section.after_diamond_i),
-      formatSection('💎💎 After Diamond II', section.after_diamond_ii),
-      formatSection('💎💎💎 After Diamond III', section.after_diamond_iii),
-      formatSection('💚 After Emerald I', section.after_emerald_i),
-      formatSection('💚💚 After Emerald II', section.after_emerald_ii),
-      formatSection('💚💚💚 After Emerald III', section.after_emerald_iii),
-      formatSection('💥 After Any Bed Break', section.after_any_bed_break),
-      formatSection('⛔ Banned', section.banned)
+      formatSection('Allowed', section.allowed),
+      formatSection('After Diamond I', section.after_diamond_i),
+      formatSection('After Diamond II', section.after_diamond_ii),
+      formatSection('After Diamond III', section.after_diamond_iii),
+      formatSection('After Emerald I', section.after_emerald_i),
+      formatSection('After Emerald II', section.after_emerald_ii),
+      formatSection('After Emerald III', section.after_emerald_iii),
+      formatSection('After Any Bed Break', section.after_any_bed_break),
+      formatSection('Banned', section.banned)
     ].filter(Boolean).join('\n');
 
     return {

@@ -61,7 +61,7 @@ module.exports = {
 
     if (screenshot.size > 25 * 1024 * 1024) {
       return await interaction.editReply({
-        content: '❌ Screenshot file is too large (max 25MB). Please upload a smaller file.',
+        content: 'Screenshot file is too large (max 25MB). Please upload a smaller file.',
       });
     }
 
@@ -77,19 +77,19 @@ module.exports = {
       if (!isInCorrectChannel) continue;
 
       if (isUnrankedMatch(matchData)) {
-        return interaction.editReply({ content: 'ℹ️ This is an unranked match. Results are not saved and do not need to be submitted.' });
+        return interaction.editReply({ content: 'This is an unranked match. Results are not saved and do not need to be submitted.' });
       }
 
       if (matchLogs[gameId]?.submitted) {
         return await interaction.editReply({
-          content: `⚠️ Match #${gameId} has already been submitted.`,
+          content: `Match #${gameId} has already been submitted.`,
         });
       }
 
       const staffChannel = await interaction.guild.channels.fetch(staffChannelId).catch(() => null);
       if (!staffChannel) {
         return await interaction.editReply({
-          content: '❌ Could not find staff verification channel.',
+          content: 'Could not find staff verification channel.',
         });
       }
 
@@ -129,13 +129,13 @@ module.exports = {
 
       const finalTopkillerMention = topkillerMentions.join(', ');
 
-      let message = `📤 Match **#${gameId}** result submitted by <@${userId}>\n`;
-      message += `🔨 **Winning Bedbreaker:** ${winBedbreakerMention}\n`;
+      let message = `Match **#${gameId}** result submitted by <@${userId}>\n`;
+      message += `**Winning Bedbreaker:** ${winBedbreakerMention}\n`;
       if (loseBedbreakerMention) {
-        message += `🔨 **Losing Bedbreaker:** ${loseBedbreakerMention}\n`;
+        message += `**Losing Bedbreaker:** ${loseBedbreakerMention}\n`;
       }
-      message += `⚔️ **MVP:** ${finalTopkillerMention} (${killamount} kills)\n`;
-      message += `📝 **Status:** ${status}\n\n`;
+      message += `**MVP:** ${finalTopkillerMention} (${killamount} kills)\n`;
+      message += `**Status:** ${status}\n\n`;
       message += `🟥 **Team 1:** ${team1Mentions}\n`;
       message += `🟦 **Team 2:** ${team2Mentions}\n`;
       message += `> Note for the staff team, the MVP is the topkiller. If the topkiller is on the losing team,\n`;
@@ -180,13 +180,13 @@ module.exports = {
 
       try {
         return await interaction.editReply({
-          content: `✅ Match #${gameId} result submitted. Staff has been notified.`,
+          content: `Match #${gameId} result submitted. Staff has been notified.`,
         });
       } catch (err) {
         console.warn(`[Submit] Failed to edit reply: ${err.message}`);
         if (err.code === 10008) {
           return await interaction.followUp({
-            content: `✅ Match #${gameId} result submitted. Staff has been notified.`,
+            content: `Match #${gameId} result submitted. Staff has been notified.`,
             ephemeral: true
           }).catch(() => {});
         }
@@ -194,7 +194,7 @@ module.exports = {
     }
 
     return await interaction.editReply({
-      content: '❌ You are not currently submitting from a valid match channel.',
+      content: 'You are not currently submitting from a valid match channel.',
     });
   },
 

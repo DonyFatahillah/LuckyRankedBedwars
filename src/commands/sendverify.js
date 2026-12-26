@@ -19,7 +19,7 @@ module.exports = {
         // Just in case: double-check permission at runtime
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
             return interaction.reply({ 
-                content: '❌ You do not have permission to use this command.', 
+                content: 'You do not have permission to use this command.',
                 ephemeral: true 
             });
         }
@@ -32,7 +32,7 @@ module.exports = {
         const verifytutorial = new AttachmentBuilder(path.join(__dirname, '../../assets/verify_tutorial.png'));
 
         const verifyEmbed = new EmbedBuilder()
-            .setTitle('✅ How to Verify')
+            .setTitle('How to Verify')
             .setDescription(
                 `Welcome to the server!\n\n` +
                 `To access all channels, you need to complete verification.\n\n` +

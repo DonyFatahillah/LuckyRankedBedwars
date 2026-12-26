@@ -26,14 +26,14 @@ module.exports = {
 
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
     if (!member) {
-      return interaction.reply({ content: '❌ User not found in this server.', ephemeral: true });
+      return interaction.reply({ content: 'User not found in this server.', ephemeral: true });
     }
 
     const player = await Player.load(member);
     await player.setElo(newElo); // ✅ sets + saves + updates nickname + role
 
     await interaction.reply({
-      content: `✅ Set **${member.displayName}**'s ELO to **${newElo}**.`,
+      content: `Set **${member.displayName}**'s ELO to **${newElo}**.`,
       ephemeral: true
     });
       

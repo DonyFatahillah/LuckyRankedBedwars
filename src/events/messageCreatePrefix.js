@@ -57,7 +57,7 @@ module.exports = {
       await command.execute(mockInteraction);
     } catch (err) {
       console.error(`[PrefixCommand Error] =${commandName}:`, err);
-      await message.reply('⚠️ An internal error occurred while executing this command.').catch(() => {});
+      await message.reply('An internal error occurred while executing this command.').catch(() => {});
     }
   }
 };

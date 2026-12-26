@@ -44,19 +44,19 @@ module.exports = {
     const logs = loadLogs();
     const log = logs[requestId];
 
-    if (!log) return interaction.reply({ content: `❌ Request ID ${requestId} not found.`, ephemeral: true });
+    if (!log) return interaction.reply({ content: `Request ID ${requestId} not found.`, ephemeral: true });
 
     // -------------------------
     // RESPOND TO SCRENSHARE
     // -------------------------
     if (sub === 'respond') {
-      if (log.status !== 'pending') return interaction.reply({ content: `❌ Request ${requestId} is already active or closed.`, ephemeral: true });
+      if (log.status !== 'pending') return interaction.reply({ content: `Request ${requestId} is already active or closed.`, ephemeral: true });
 
       const player = await interaction.guild.members.fetch(log.playerId).catch(() => null);
       const channel = await interaction.guild.channels.fetch(log.channelId).catch(() => null);
       const role = interaction.guild.roles.cache.get(process.env.FROZEN_ROLE_ID);
 
-      if (!player || !channel || !role) return interaction.reply({ content: '❌ Missing player, channel, or frozen role.', ephemeral: true });
+      if (!player || !channel || !role) return interaction.reply({ content: 'Missing player, channel, or frozen role.', ephemeral: true });
 
       // Assign frozen role
       await player.roles.add(role).catch(() => {});
@@ -88,14 +88,14 @@ module.exports = {
         }
       });
 
-      return interaction.reply({ content: `✅ Responded to request ${requestId} and moved player to screenshare voice.`, ephemeral: true });
+      return interaction.reply({ content: `Responded to request ${requestId} and moved player to screenshare voice.`, ephemeral: true });
     }
 
     // -------------------------
     // CLOSE SCRENSHARE
     // -------------------------
     if (sub === 'close') {
-      if (!['pending', 'active'].includes(log.status)) return interaction.reply({ content: `❌ Request ${requestId} is already closed.`, ephemeral: true });
+      if (!['pending', 'active'].includes(log.status)) return interaction.reply({ content: `Request ${requestId} is already closed.`, ephemeral: true });
 
       const player = await interaction.guild.members.fetch(log.playerId).catch(() => null);
       const textChannel = await interaction.guild.channels.fetch(log.channelId).catch(() => null);
@@ -123,7 +123,7 @@ module.exports = {
       log.status = 'closed';
       saveLogs(logs);
 
-      return interaction.reply({ content: `✅ Screenshare request ${requestId} has been closed and archived.`, ephemeral: true });
+      return interaction.reply({ content: `Screenshare request ${requestId} has been closed and archived.`, ephemeral: true });
     }
   },
 

@@ -199,7 +199,7 @@ async function setupResultListener(client) {
                 const waitingRoom = await guild.channels.fetch(waitingRoomId);
                 if (waitingRoom) {
                   await member.voice.setChannel(waitingRoom);
-                  await member.send(`⚠️ You were moved to the waiting room because you are not online in-game. Please join the server to queue.`).catch(() => {});
+                  await member.send(`You were moved to the waiting room because you are not online in-game. Please join the server to queue.`).catch(() => {});
                   console.log(`[Redis-Sub] Moved ${member.displayName} to waiting room (Offline)`);
                 }
               }

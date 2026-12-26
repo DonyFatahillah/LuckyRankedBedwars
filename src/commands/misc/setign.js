@@ -27,7 +27,7 @@ module.exports = {
     // 1. Permission check for target option
     if (targetUser && !isAdmin) {
       return interaction.reply({ 
-        content: "❌ Only administrators can set the IGN for other users.", 
+        content: "Only administrators can set the IGN for other users.",
         ephemeral: true 
       });
     }
@@ -39,7 +39,7 @@ module.exports = {
     const mcUsernameRegex = /^[a-zA-Z0-9_]{3,16}$/;
     if (!mcUsernameRegex.test(newIgn)) {
       return interaction.reply({
-        content: `❌ **${newIgn}** is not a valid Minecraft username. It must be 3-16 characters long and only contain letters, numbers, and underscores.`,
+        content: `**${newIgn}** is not a valid Minecraft username. It must be 3-16 characters long and only contain letters, numbers, and underscores.`,
         ephemeral: true
       });
     }
@@ -49,7 +49,7 @@ module.exports = {
     const isInGame = activeGames.some(game => game.players.includes(userToUpdate.id));
     if (isInGame) {
       return interaction.reply({
-        content: `❌ ${isSelf ? 'You' : 'That user'} cannot change IGN while in an active match!`,
+        content: `${isSelf ? 'You' : 'That user'} cannot change IGN while in an active match!`,
         ephemeral: true
       });
     }
@@ -59,7 +59,7 @@ module.exports = {
     const acquired = await redis.set(lockKey, interaction.user.id, 'NX', 'EX', 10);
     if (!acquired) {
       return interaction.reply({
-        content: `❌ The username **${newIgn}** is currently being updated by someone else. Please wait a moment.`,
+        content: `The username **${newIgn}** is currently being updated by someone else. Please wait a moment.`,
         ephemeral: true
       });
     }
@@ -78,7 +78,7 @@ module.exports = {
           const minutes = Math.floor((remainingTime % (60 * 60 * 1000)) / (60 * 1000));
           
           return interaction.reply({
-            content: `❌ You can only update your in-game username once every 24 hours. Please wait **${hours}h ${minutes}m** before trying again.`,
+            content: `You can only update your in-game username once every 24 hours. Please wait **${hours}h ${minutes}m** before trying again.`,
             ephemeral: true
           });
         }
@@ -91,7 +91,7 @@ module.exports = {
 
       if (existingPlayer && existingPlayer.userId !== userToUpdate.id) {
         return interaction.reply({ 
-          content: `❌ The in-game username **${newIgn}** is already being used by <@${existingPlayer.userId}>.`, 
+          content: `The in-game username **${newIgn}** is already being used by <@${existingPlayer.userId}>.`,
           ephemeral: true 
         });
       }
@@ -101,14 +101,14 @@ module.exports = {
       await player.setIngameUsername(newIgn);
 
       const successMessage = isSelf 
-        ? `✅ Your in-game username has been updated from **${oldIgn || 'None'}** to **${newIgn}**.`
-        : `✅ In-game username for ${userToUpdate} has been updated from **${oldIgn || 'None'}** to **${newIgn}**.`;
+        ? `Your in-game username has been updated from **${oldIgn || 'None'}** to **${newIgn}**.`
+        : `In-game username for ${userToUpdate} has been updated from **${oldIgn || 'None'}** to **${newIgn}**.`;
 
       return interaction.reply({ content: successMessage });
     } catch (err) {
       console.error(`[SetIGN] Error updating IGN for ${userToUpdate.id}:`, err);
       return interaction.reply({ 
-        content: "❌ An error occurred while updating the in-game username. Please make sure the user is in the server.", 
+        content: "An error occurred while updating the in-game username. Please make sure the user is in the server.",
         ephemeral: true 
       });
     } finally {

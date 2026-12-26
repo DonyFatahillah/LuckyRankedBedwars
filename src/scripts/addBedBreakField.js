@@ -27,7 +27,7 @@ function addBedBrokenField() {
 
   if (modified) {
     fs.writeFileSync(STATS_PATH, JSON.stringify(stats, null, 2));
-    console.log('[Migration] ✅ Added "bedsBroken: 0" to old player entries.');
+    console.log('[Migration] Added "bedsBroken: 0" to old player entries.');
   } else {
     console.log('[Migration] No changes needed. All entries already have "bedsBroken".');
   }

@@ -158,7 +158,7 @@ for (const options of [{ admin: false }, { inGuild: false }, { name: 'unknown' }
   test(`rejects unauthorized or unavailable settings requests: ${JSON.stringify(options)}`, async () => {
     const h = harness();
     const reply = await h.run({ ...options, changes: { isallowedwithparty: false } });
-    assert.match(reply.content, /❌/);
+    assert.match(reply.content, /administrator-only|Unknown or unconfigured queue|voice channel is unavailable/);
     assert.equal(h.files.size, 0);
     assert.equal(h.queues.find(queue => queue.queueName === '4v4_ALL').isAllowedWithParty, true);
   });
@@ -232,7 +232,7 @@ for (const options of [
 ]) {
   test(`rejects invalid/mixed reset requests without mutations: ${JSON.stringify(options)}`, async () => {
     const h = harness();
-    assert.match((await h.run(options)).content, /❌/);
+    assert.match((await h.run(options)).content, /administrator-only|separate commands|Use HH:mm/);
     assert.equal(h.files.size, 0);
     assert.equal(h.logs(), 0);
   });

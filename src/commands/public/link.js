@@ -21,7 +21,7 @@ module.exports = {
 
     if (!pending) {
       return interaction.editReply({
-        content: '❌ **Invalid or expired code.** Please type `/link` in-game to get a new code.'
+        content: '**Invalid or expired code.** Please type `/link` in-game to get a new code.'
       });
     }
 
@@ -44,7 +44,7 @@ module.exports = {
     await PendingLink.deleteOne({ _id: pending._id });
 
     const embed = new EmbedBuilder()
-      .setTitle('✅ Account Linked!')
+      .setTitle('Account Linked!')
       .setDescription(`Successfully linked to Minecraft account: **${pending.username}**`)
       .setColor(0x00FF00)
       .setThumbnail(`https://mc-heads.net/avatar/${pending.username}/100`);

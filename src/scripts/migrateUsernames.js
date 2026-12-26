@@ -52,5 +52,5 @@ module.exports = async function migrateUsernames(guild) {
   stats.__usernamesMigrated = true;
 
   fs.writeFileSync(STATS_PATH, JSON.stringify(stats, null, 2));
-  console.log(`✅ [Migrate] Saved usernames for ${updated} verified players.`);
+  console.log(`[Migrate] Saved usernames for ${updated} verified players.`);
 };

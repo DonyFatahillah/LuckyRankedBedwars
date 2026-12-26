@@ -47,10 +47,10 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply({ ephemeral: true });
     if (!interaction.guild) {
-      return interaction.editReply({ content: '❌ This command must be used in a server.' });
+      return interaction.editReply({ content: 'This command must be used in a server.' });
     }
     if (resetting) {
-      return interaction.editReply({ content: '⚠️ A statistics reset is already in progress.' });
+      return interaction.editReply({ content: 'A statistics reset is already in progress.' });
     }
 
     resetting = true;
@@ -71,21 +71,21 @@ module.exports = {
         console.error('[StatsResetAll] Redis clear failed:', err);
       }
 
-      await interaction.editReply({ content: '⏳ Normal and doubles stats reset. Refreshing Redis, rank roles, and Elo prefixes...' });
+      await interaction.editReply({ content: 'Normal and doubles stats reset. Refreshing Redis, rank roles, and Elo prefixes...' });
       const result = await syncPlayerProfiles(interaction.guild);
       const warnings = [];
       if (cacheClearFailed || result.cacheFailed) warnings.push('Some Redis updates failed; check the bot logs and retry synchronization before starting matches.');
       if (result.nicknameFailed || result.roleFailed) warnings.push('Some nicknames or rank roles could not be updated. Check the bot’s Manage Nicknames/Manage Roles permissions and role hierarchy.');
 
       await interaction.editReply({ content:
-        `✅ All normal and doubles statistics have been reset to 0. Synced ${result.synced} verified Discord profiles; skipped ${result.skipped} absent, bot, or unverified accounts. Account details and match history logs were preserved.` +
+        `All normal and doubles statistics have been reset to 0. Synced ${result.synced} verified Discord profiles; skipped ${result.skipped} absent, bot, or unverified accounts. Account details and match history logs were preserved.` +
         (warnings.length ? `\n⚠️ ${warnings.join('\n⚠️ ')}` : '')
       });
     } catch (err) {
       console.error('[StatsResetAll] Error:', err);
       await interaction.editReply({ content: databaseReset
         ? '⚠️ Statistics were reset, but profile/cache synchronization failed. Check the logs; startup sync will retry on the next restart.'
-        : '❌ Failed to reset statistics.'
+        : 'Failed to reset statistics.'
       });
     } finally {
       resetting = false;

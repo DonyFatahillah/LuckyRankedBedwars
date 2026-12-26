@@ -24,7 +24,7 @@ module.exports = {
     }
 
     return interaction.reply({
-      content: `✅ Party Mode is now **${newStatus ? 'ENABLED' : 'DISABLED'}**.`,
+      content: `Party Mode is now **${newStatus ? 'ENABLED' : 'DISABLED'}**.`,
       ephemeral: true
     });
   }

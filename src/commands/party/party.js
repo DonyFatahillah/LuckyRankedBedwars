@@ -54,12 +54,12 @@ async function buildPartyInfoEmbed(party, guild, titleOverride = null) {
   } catch {}
 
   return new EmbedBuilder()
-    .setTitle(titleOverride || `📦 Party of ${leaderDisplayName}`)
+    .setTitle(titleOverride || `Party of ${leaderDisplayName}`)
     .setColor(0x5865F2)
     .setDescription([
-      `🕒 **Created:** <t:${Math.floor(party.createdAt / 1000)}:R>`,
-      `🚀 **Auto Warp:** \`${party.autowarp ? 'Enabled' : 'Disabled'}\``,
-      `🔒 **Privacy:** \`${party.public ? 'Public' : 'Private'}\``,
+      `**Created:** <t:${Math.floor(party.createdAt / 1000)}:R>`,
+      `**Auto Warp:** \`${party.autowarp ? 'Enabled' : 'Disabled'}\``,
+      `**Privacy:** \`${party.public ? 'Public' : 'Private'}\``,
       ``,
       `**Members [${party.members.length}/${party.maxMembers}]**`,
       memberLines.join('\n')
@@ -105,17 +105,17 @@ module.exports = {
 
     if (!(await isPartyMatch())) {
       return interaction.editReply({ 
-        content: '❌ **Party System is currently disabled.** Solo queue only for this season!', 
+        content: '**Party System is currently disabled.** Solo queue only for this season!',
         ephemeral: false 
       });
     }
 
     switch (sub) {
       case 'create': {
-        if (party) return interaction.editReply({ content: '❌ You are already in a party.', ephemeral: false });
+        if (party) return interaction.editReply({ content: 'You are already in a party.', ephemeral: false });
         const newParty = await createParty(userId);
         const embed = await buildPartyInfoEmbed(newParty, guild);
-        return interaction.editReply({ content: '✅ Party created!', embeds: [embed], ephemeral: false });
+        return interaction.editReply({ content: 'Party created!', embeds: [embed], ephemeral: false });
       }
 
       case 'invite': {
@@ -124,38 +124,38 @@ module.exports = {
 
         if (!isValidTarget(targetMember)) {
           return interaction.editReply({ 
-            content: '❌ That user is not verified or is not a valid target for a party.', 
+            content: 'That user is not verified or is not a valid target for a party.',
             ephemeral: true 
           });
         } 
 
         if (targetUser.id === userId)
-          return interaction.editReply({ content: '❌ You cannot invite yourself.' });
+          return interaction.editReply({ content: 'You cannot invite yourself.' });
 
         if (!party) {
           party = await createParty(userId);
           const embed = await buildPartyInfoEmbed(party, guild);
-          await interaction.editReply({ content: '✅ No party found. Party created automatically!', embeds: [embed] });
+          await interaction.editReply({ content: 'No party found. Party created automatically!', embeds: [embed] });
         }
 
         if (!party.isLeader(userId)) {
-          return interaction.editReply({ content: '❌ You must be the party leader to invite.' });
+          return interaction.editReply({ content: 'You must be the party leader to invite.' });
         }
 
         const targetParty = getPartyByUser(targetUser.id);
         if (targetParty && targetParty.leaderId !== userId) await leaveParty(targetUser.id);
 
         const success = await inviteToParty(userId, targetUser.id);
-        if (!success) return interaction.editReply({ content: '❌ Failed to invite user. They may already be invited or party is full.' });
+        if (!success) return interaction.editReply({ content: 'Failed to invite user. They may already be invited or party is full.' });
 
-        await interaction.editReply({ content: `✅ Invited <@${targetUser.id}> to your party.` });
+        await interaction.editReply({ content: `Invited <@${targetUser.id}> to your party.` });
 
         try {
           await targetUser.send({
-            content: `📬 You were invited to a party by **${interaction.user.username}**!\nUse \`/party join leader:@${interaction.user.username}\` to join.`
+            content: `You were invited to a party by **${interaction.user.username}**!\nUse \`/party join leader:@${interaction.user.username}\` to join.`
           });
         } catch {
-          await interaction.followUp({ content: '⚠️ User was invited but could not be DMed.', ephemeral: true });
+          await interaction.followUp({ content: 'User was invited but could not be DMed.', ephemeral: true });
         }
         break;
       }
@@ -164,17 +164,17 @@ module.exports = {
         const leader = interaction.options.getUser('leader');
 
         if (leader.id === userId)
-          return interaction.editReply({ content: '❌ You cannot join your own party.', ephemeral: false });
+          return interaction.editReply({ content: 'You cannot join your own party.', ephemeral: false });
 
         const targetParty = getPartyByLeader(leader.id);
         if (!targetParty)
-          return interaction.editReply({ content: '❌ That party doesn’t exist.', ephemeral: false });
+          return interaction.editReply({ content: 'That party doesn’t exist.', ephemeral: false });
 
         const isInvited = targetParty.invited.includes(userId);
         const isPublic = targetParty.public;
 
         if (!isInvited && !isPublic) {
-          return interaction.editReply({ content: '❌ This party is private. You need an invite to join.', ephemeral: false });
+          return interaction.editReply({ content: 'This party is private. You need an invite to join.', ephemeral: false });
         }
 
         const currentParty = getPartyByUser(userId);
@@ -182,99 +182,99 @@ module.exports = {
 
         const success = await acceptInvite(userId, leader.id);
         if (!success)
-          return interaction.editReply({ content: '❌ Failed to join the party.', ephemeral: false });
+          return interaction.editReply({ content: 'Failed to join the party.', ephemeral: false });
 
         const updatedParty = getPartyByLeader(leader.id);
         const embed = await buildPartyInfoEmbed(updatedParty, guild);
 
         return interaction.editReply({
-          content: `✅ <@${userId}> joined <@${leader.id}>'s party.`,
+          content: `<@${userId}> joined <@${leader.id}>'s party.`,
           embeds: [embed],
           ephemeral: false
         });
       }
 
       case 'leave': {
-        if (!party) return interaction.editReply({ content: '❌ You are not in a party.', ephemeral: false });
+        if (!party) return interaction.editReply({ content: 'You are not in a party.', ephemeral: false });
         const result = await leaveParty(userId);
         const msg = result === 'disbanded'
-          ? '✅ You left the party. The party has been disbanded.'
-          : '✅ You left the party.';
+          ? 'You left the party. The party has been disbanded.'
+          : 'You left the party.';
         return interaction.editReply({ content: msg, ephemeral: false });
       }
 
       case 'disband': {
         if (!party || !party.isLeader(userId)) {
-          return interaction.editReply({ content: '❌ You must be the party leader to disband.', ephemeral: false });
+          return interaction.editReply({ content: 'You must be the party leader to disband.', ephemeral: false });
         }
         await disbandParty(userId);
-        return interaction.editReply({ content: '✅ Party disbanded.', ephemeral: false });
+        return interaction.editReply({ content: 'Party disbanded.', ephemeral: false });
       }
 
       case 'kick': {
         if (!party || !party.isLeader(userId)) {
-          return interaction.editReply({ content: '❌ You must be the leader to kick members.', ephemeral: false });
+          return interaction.editReply({ content: 'You must be the leader to kick members.', ephemeral: false });
         }
 
         const target = interaction.options.getUser('user');
-        if (!party.isMember(target.id)) return interaction.editReply({ content: '❌ That user is not in your party.', ephemeral: false });
-        if (target.id === userId) return interaction.editReply({ content: '❌ You can’t kick yourself.', ephemeral: false });
+        if (!party.isMember(target.id)) return interaction.editReply({ content: 'That user is not in your party.', ephemeral: false });
+        if (target.id === userId) return interaction.editReply({ content: 'You can’t kick yourself.', ephemeral: false });
 
         party.removeMember(target.id);
         await saveParties(party.leaderId);
-        return interaction.editReply({ content: `✅ <@${target.id}> has been kicked.`, ephemeral: false });
+        return interaction.editReply({ content: `<@${target.id}> has been kicked.`, ephemeral: false });
       }
 
       case 'promote': {
-        if (!party || !party.isLeader(userId)) return interaction.editReply({ content: '❌ Only the leader can promote.', ephemeral: false });
+        if (!party || !party.isLeader(userId)) return interaction.editReply({ content: 'Only the leader can promote.', ephemeral: false });
 
         const target = interaction.options.getUser('user');
-        if (!party.isMember(target.id)) return interaction.editReply({ content: '❌ That user is not in your party.', ephemeral: false });
+        if (!party.isMember(target.id)) return interaction.editReply({ content: 'That user is not in your party.', ephemeral: false });
 
         const success = await promoteLeader(userId, target.id);
-        if (!success) return interaction.editReply({ content: '❌ Failed to promote member.', ephemeral: false });
+        if (!success) return interaction.editReply({ content: 'Failed to promote member.', ephemeral: false });
 
-        return interaction.editReply({ content: `✅ <@${target.id}> is now the party leader.`, ephemeral: false });
+        return interaction.editReply({ content: `<@${target.id}> is now the party leader.`, ephemeral: false });
       }
 
       case 'info': {
-        if (!party) return interaction.editReply({ content: '❌ You are not in a party.', ephemeral: false });
+        if (!party) return interaction.editReply({ content: 'You are not in a party.', ephemeral: false });
         const embed = await buildPartyInfoEmbed(party, guild);
         return interaction.editReply({ embeds: [embed], ephemeral: false });
       }
 
       case 'slot': {
-        if (!party) return interaction.editReply({ content: '❌ You are not in a party.', ephemeral: false });
-        if (!party.isLeader(userId)) return interaction.editReply({ content: '❌ Only the leader can set the slot.', ephemeral: false });
+        if (!party) return interaction.editReply({ content: 'You are not in a party.', ephemeral: false });
+        if (!party.isLeader(userId)) return interaction.editReply({ content: 'Only the leader can set the slot.', ephemeral: false });
 
         const slotCount = interaction.options.getInteger('number');
         if (!Number.isSafeInteger(slotCount) || slotCount < 1) {
-          return interaction.editReply({ content: '❌ Slot count must be at least 1.', ephemeral: false });
+          return interaction.editReply({ content: 'Slot count must be at least 1.', ephemeral: false });
         }
         if (slotCount < party.members.length) {
-          return interaction.editReply({ content: '❌ Slot count cannot be smaller than the current member count.', ephemeral: false });
+          return interaction.editReply({ content: 'Slot count cannot be smaller than the current member count.', ephemeral: false });
         }
         const globalPartyLimit = getGlobalPartyLimit();
 
         if (slotCount > globalPartyLimit) {
           return interaction.editReply({
-            content: `❌ You cannot set more than the current global limit of **${globalPartyLimit}** members.`,
+            content: `You cannot set more than the current global limit of **${globalPartyLimit}** members.`,
             ephemeral: false
           });
         }
 
         party.maxMembers = slotCount;
         await saveParties(party.leaderId);
-        return interaction.editReply({ content: `✅ Party slot count set to **${slotCount}**.`, ephemeral: false });
+        return interaction.editReply({ content: `Party slot count set to **${slotCount}**.`, ephemeral: false });
       }
 
       case 'setlimit': {
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-          return interaction.editReply({ content: '❌ Only admins can set the global party slot limit.', ephemeral: false });
+          return interaction.editReply({ content: 'Only admins can set the global party slot limit.', ephemeral: false });
         }
 
         const newLimit = interaction.options.getInteger('number');
-        if (!Number.isSafeInteger(newLimit) || newLimit < 1) return interaction.editReply({ content: '❌ Limit must be at least 1.', ephemeral: false });
+        if (!Number.isSafeInteger(newLimit) || newLimit < 1) return interaction.editReply({ content: 'Limit must be at least 1.', ephemeral: false });
 
         setGlobalPartyLimit(newLimit);
         
@@ -284,12 +284,12 @@ module.exports = {
           await saveParties(p.leaderId);
         }
 
-        return interaction.editReply({ content: `✅ Global party slot limit set to **${newLimit}**. All ${activeParties.length} active parties have been updated!`, ephemeral: false });
+        return interaction.editReply({ content: `Global party slot limit set to **${newLimit}**. All ${activeParties.length} active parties have been updated!`, ephemeral: false });
       }
 
       case 'autowarp': {
-        if (!party) return interaction.editReply({ content: '❌ You are not in a party.', ephemeral: false });
-        if (!party.isLeader(userId)) return interaction.editReply({ content: '❌ Only the party leader can change this setting.', ephemeral: false });
+        if (!party) return interaction.editReply({ content: 'You are not in a party.', ephemeral: false });
+        if (!party.isLeader(userId)) return interaction.editReply({ content: 'Only the party leader can change this setting.', ephemeral: false });
 
         const state = interaction.options.getString('state') === 'on';
         party.autowarp = state; // Use the property directly as setAutoWarp might not exist
@@ -309,30 +309,30 @@ module.exports = {
 
         await saveParties(party.leaderId);
         return interaction.editReply({
-          content: `✅ AutoWarp is now **${state ? 'enabled' : 'disabled'}**.`,
+          content: `AutoWarp is now **${state ? 'enabled' : 'disabled'}**.`,
           ephemeral: false
         });
       }
 
       case 'privacy': {
-        if (!party) return interaction.editReply({ content: '❌ You are not in a party.', ephemeral: false });
-        if (!party.isLeader(userId)) return interaction.editReply({ content: '❌ Only the leader can change privacy.', ephemeral: false });
+        if (!party) return interaction.editReply({ content: 'You are not in a party.', ephemeral: false });
+        if (!party.isLeader(userId)) return interaction.editReply({ content: 'Only the leader can change privacy.', ephemeral: false });
 
         const type = interaction.options.getString('type');
         party.public = type === 'public';
         await saveParties(party.leaderId);
-        return interaction.editReply({ content: `✅ Party privacy set to **${type}**.`, ephemeral: false });
+        return interaction.editReply({ content: `Party privacy set to **${type}**.`, ephemeral: false });
       }
 
       case 'list': {
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-          return interaction.editReply({ content: '❌ Only admins can view all parties.', ephemeral: false });
+          return interaction.editReply({ content: 'Only admins can view all parties.', ephemeral: false });
         }
 
         const partiesList = getAllParties();
-        if (!partiesList.length) return interaction.editReply({ content: '⚠️ No active parties.', ephemeral: false });
+        if (!partiesList.length) return interaction.editReply({ content: 'No active parties.', ephemeral: false });
 
-        const embed = new EmbedBuilder().setTitle('📜 Active Parties').setColor(0x2F3136);
+        const embed = new EmbedBuilder().setTitle('Active Parties').setColor(0x2F3136);
 
         for (const p of partiesList) {
           try {
@@ -353,7 +353,7 @@ module.exports = {
 
       case 'disbandall': {
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-          return interaction.editReply({ content: '❌ Only admins can disband all parties.', ephemeral: false });
+          return interaction.editReply({ content: 'Only admins can disband all parties.', ephemeral: false });
         }
 
         const partiesToDisband = getAllParties();
@@ -361,7 +361,7 @@ module.exports = {
           await disbandParty(p.leaderId);
         }
 
-        return interaction.editReply({ content: `✅ All ${partiesToDisband.length} parties have been disbanded.`, ephemeral: false });
+        return interaction.editReply({ content: `All ${partiesToDisband.length} parties have been disbanded.`, ephemeral: false });
       }
     }
   }

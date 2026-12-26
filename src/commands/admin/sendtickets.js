@@ -18,7 +18,7 @@ module.exports = {
   async execute(interaction) {
     if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
       return interaction.reply({
-        content: '❌ You do not have permission to use this command.',
+        content: 'You do not have permission to use this command.',
         ephemeral: true
       });
     }
@@ -29,15 +29,15 @@ module.exports = {
     const banner = new AttachmentBuilder(path.join(__dirname, '../../../assets/ticket_banner.png'));
 
     const panelEmbed = new EmbedBuilder()
-      .setTitle('🎟️ Need Help? Open a Ticket!')
+      .setTitle('Need Help? Open a Ticket!')
       .setDescription([
         'Choose a category below to get support:',
         '',
-        '🖥️ **General** → Ask a question and get help',
-        '👤 **Report** → Report a player for a violation',
-        '⚖️ **Appeals** → Appeal a strike, mute, or ban',
-        '🎯 **Scoring** → Dispute the outcome of a Ranked game',
-        '⚠️ **Bug Report** → Report any bugs',
+        '**General** → Ask a question and get help',
+        '**Report** → Report a player for a violation',
+        '**Appeals** → Appeal a strike, mute, or ban',
+        '**Scoring** → Dispute the outcome of a Ranked game',
+        '**Bug Report** → Report any bugs',
         '',
         '_A staff member will assist you shortly after creating a ticket._'
       ].join('\n'))
@@ -47,23 +47,23 @@ module.exports = {
     const buttonRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('ticket:general')
-        .setLabel('🖥️ General')
+        .setLabel('General')
         .setStyle(ButtonStyle.Primary),
       new ButtonBuilder()
         .setCustomId('ticket:report')
-        .setLabel('👤 Report')
+        .setLabel('Report')
         .setStyle(ButtonStyle.Danger),
       new ButtonBuilder()
         .setCustomId('ticket:appeals')
-        .setLabel('⚖️ Appeals')
+        .setLabel('Appeals')
         .setStyle(ButtonStyle.Secondary),
       new ButtonBuilder()
         .setCustomId('ticket:scoring')
-        .setLabel('🎯 Scoring')
+        .setLabel('Scoring')
         .setStyle(ButtonStyle.Success),
       new ButtonBuilder()
         .setCustomId('ticket:bugreport')
-        .setLabel('⚠️ Bug Report')
+        .setLabel('Bug Report')
         .setStyle(ButtonStyle.Secondary)
     );
 
@@ -73,6 +73,6 @@ module.exports = {
       files: [banner]
     });
 
-    await interaction.editReply({ content: '✅ Ticket panel sent successfully.' });
+    await interaction.editReply({ content: 'Ticket panel sent successfully.' });
   }
 };

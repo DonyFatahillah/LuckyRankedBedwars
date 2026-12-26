@@ -49,7 +49,7 @@
     const queueManager = require('./queue/queueManager');
     ({ getActiveGames, loadActiveGames, deleteActiveGame, checkAllQueueChannelsOnStartup, startQueuePolling } = queueManager);
 
-    console.log('[Startup] ✅ Successfully loaded all required modules');
+    console.log('[Startup] Successfully loaded all required modules');
 
     await loadParties();
     addBedBrokenField();
@@ -60,7 +60,7 @@
     
     console.log('[Startup] Data loaded from local cache.');
   } catch (err) {
-    console.error('[FATAL] ❌ Error during initialization:', err);
+    console.error('[FATAL] Error during initialization:', err);
     process.exit(1);
   }
 
@@ -79,7 +79,7 @@
     partials: [Partials.Message, Partials.Reaction],
   });
 
-  console.log('[Startup] ✅ Discord client created');
+  console.log('[Startup] Discord client created');
   
   client.displayNameCache = displayNameCache;
 
@@ -87,19 +87,25 @@
 
   try {
     client.commands = loadCommands(path.join(__dirname, 'commands'));
-    console.log('[Startup] ✅ Commands loaded');
+    console.log('[Startup] Commands loaded');
   } catch (err) {
-    console.error('[Startup] ❌ Failed to load commands:', err);
+    console.error('[Startup] Failed to load commands:', err);
     process.exit(1);
   }
 
   try {
     console.log('[Startup] Loading event handlers...');
     loadEventHandlers(client, path.join(__dirname, 'events'));
-    console.log('[Startup] ✅ Events loaded');
+    console.log('[Startup] Events loaded');
   } catch (err) {
-    console.error('[Startup] ❌ Failed to load event handlers:', err);
+    console.error('[Startup] Failed to load event handlers:', err);
     process.exit(1);
+  }
+
+  const statusTitle = 'Bot Status';
+  function isBotStatusMessage(message) {
+    const title = message.embeds[0]?.title;
+    return message.author.id === client.user.id && (title === statusTitle || title === '🤖 Bot Status');
   }
 
   async function sendStatusEmbed(type, err = null) {
@@ -108,7 +114,7 @@
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (!channel) return;
 
-      const embed = new EmbedBuilder().setTitle('🤖 Bot Status').setTimestamp();
+      const embed = new EmbedBuilder().setTitle(statusTitle).setTimestamp();
 
       const pteroDomain = process.env.PTERO_DOMAIN;
       const pteroApiKey = process.env.PTERO_API_KEY;
@@ -136,7 +142,7 @@
         embed.setDescription('🔴 Bot is **shutting down**.').setColor(0xff9900);
       } else if (type === 'crash') {
         embed
-          .setDescription('❌ Bot **crashed with an error**.')
+          .setDescription('Bot **crashed with an error**.')
           .setColor(0xff0000)
           .addFields({ name: 'Error', value: `\`\`\`${(err || '').toString().slice(0, 1000)}\`\`\`` });
       }
@@ -218,7 +224,7 @@
       }
 
       const messages = await channel.messages.fetch({ limit: 10 }).catch(() => null);
-      const botMessage = messages ? messages.find(m => m.author.id === client.user.id && m.embeds[0]?.title === '🤖 Bot Status') : null;
+      const botMessage = messages?.find(isBotStatusMessage);
 
       if (botMessage && (type === 'online' || type === 'update')) {
         await botMessage.edit({ embeds: [embed] }).catch(console.error);
@@ -278,10 +284,10 @@
         syncVerifiedUsers(client, members).catch(err => console.error('[SyncVerifiedUsers Error]', err));
         autoConfirmPendingMatches(client).catch(err => console.error('[AutoConfirm Error]', err));  
         
-        console.log(`✅ Registered slash commands to guild: ${guild.name}`);
+        console.log(`Registered slash commands to guild: ${guild.name}`);
       } else {
         await client.application.commands.set(commandsArray);
-        console.log('✅ Registered global slash commands');
+        console.log('Registered global slash commands');
       }
 
       await setupResultListener(client);
@@ -327,7 +333,7 @@ client.on('interactionCreate', async (interaction) => {
 
   const blacklistedChannels = require('./config/blacklistedChannels');
   if (blacklistedChannels.includes(interaction.channelId)) {
-    return interaction.reply({ content: '❌ Commands are disabled in this channel.', flags: [64] });
+    return interaction.reply({ content: 'Commands are disabled in this channel.', flags: [64] });
   }
 
   const command = client.commands.get(interaction.commandName);
@@ -339,7 +345,7 @@ client.on('interactionCreate', async (interaction) => {
   } catch (err) {
     console.error(`[Command Error] /${interaction.commandName}:`, err);
 
-    const errorMessage = '⚠️ An internal error occurred while executing this command.';
+    const errorMessage = 'An internal error occurred while executing this command.';
 
     if (interaction.replied || interaction.deferred) {
       await interaction.editReply({ content: errorMessage }).catch(() => {});
@@ -351,7 +357,7 @@ client.on('interactionCreate', async (interaction) => {
     const statusChannel = await client.channels.fetch(process.env.BOT_STATUS_CHANNEL_ID).catch(() => null);
     if (statusChannel) {
       const embed = new EmbedBuilder()
-        .setTitle(`❌ Error in /${interaction.commandName}`)
+        .setTitle(`Error in /${interaction.commandName}`)
         .addFields({
           name: 'Error Message',
           value: `\`\`\`${(err.stack || err.message || err.toString()).slice(0, 1000)}\`\`\``,
@@ -370,10 +376,10 @@ client.on('interactionCreate', async (interaction) => {
         const channel = await client.channels.fetch(channelId).catch(() => null);
         if (channel) {
             const messages = await channel.messages.fetch({ limit: 10 });
-            const msg = messages.find(m => m.author.id === client.user.id && m.embeds[0]?.title === '🤖 Bot Status');
+            const msg = messages.find(isBotStatusMessage);
             
             const offlineEmbed = new EmbedBuilder()
-                .setTitle('🤖 Bot Status')
+                .setTitle(statusTitle)
                 .setColor(0xED4245) // Red
                 .addFields(
                     { name: 'Status', value: '`OFFLINE`', inline: true },

@@ -43,8 +43,8 @@ module.exports = {
 
     return interaction.editReply({
       content: isOpen
-        ? `✅ Ranked queue is now **OPEN**! `
-        : `⛔ Ranked queue is now **CLOSED**! `,
+        ? `Ranked queue is now **OPEN**! `
+        : `Ranked queue is now **CLOSED**! `,
       ephemeral: false
     });
   }

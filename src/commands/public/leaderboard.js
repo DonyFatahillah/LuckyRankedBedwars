@@ -54,12 +54,12 @@ module.exports = {
           players = archiveData.players || [];
           isArchived = true;
           if (mode === 'doubles' && !players.some(p => p.double_elo != null)) {
-            return interaction.editReply({ content: `❌ No doubles leaderboard data is available for season \`${season}\`.` });
+            return interaction.editReply({ content: `No doubles leaderboard data is available for season \`${season}\`.` });
           }
           // Sort archives by the selected mode's ELO.
           players.sort((a, b) => (b[stats.elo] || 0) - (a[stats.elo] || 0));
         } else {
-          return interaction.editReply({ content: `❌ Archive for season \`${season}\` not found.` });
+          return interaction.editReply({ content: `Archive for season \`${season}\` not found.` });
         }
       } else {
         // Normal combines 3v3 / 4v4; doubles uses its own independent stats.
@@ -154,7 +154,7 @@ module.exports = {
       });
     } catch (error) {
       console.error('[Leaderboard] Error fetching players:', error);
-      await interaction.editReply({ content: '❌ Failed to fetch leaderboard data. Please try again later.', ephemeral: true });
+      await interaction.editReply({ content: 'Failed to fetch leaderboard data. Please try again later.', ephemeral: true });
     }
   }
 };

@@ -85,7 +85,7 @@ module.exports = {
         console.log(`[Allstars-Guard] Player ${newState.member.displayName} (${newState.member.id}) status check failed after fresh request. Status:`, onlineStatus);
         if (WAITING_ROOM_VOICE_ID) {
           await newState.member.voice.setChannel(WAITING_ROOM_VOICE_ID).catch(() => {});
-          await newState.member.send(`⚠️ You were moved to the waiting room because you are not online in-game. Please join the server to join Allstars team voices.`).catch(() => {});
+          await newState.member.send(`You were moved to the waiting room because you are not online in-game. Please join the server to join Allstars team voices.`).catch(() => {});
         }
         return;
       }

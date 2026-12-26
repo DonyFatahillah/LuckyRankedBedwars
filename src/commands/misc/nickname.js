@@ -39,11 +39,11 @@ module.exports = {
     const hasRole = r => r && actor.roles.cache.has(r);
     const isAllowed = isAdmin || hasRole(STAFF_ROLE_ID) || hasRole(NITRO_ROLE_ID) || hasRole(ROLE1) || hasRole(ROLE2) || hasRole(ROLE3);
 
-    if (!isAllowed) return interaction.editReply({ content: '❌ You do not have permission.', ephemeral: true });
+    if (!isAllowed) return interaction.editReply({ content: 'You do not have permission.', ephemeral: true });
 
     const targetMember = targetUser ? await interaction.guild.members.fetch(targetUser.id).catch(() => null) : actor;
-    if (!targetMember) return interaction.editReply({ content: '❌ Could not find the member.', ephemeral: true });
-    if (targetUser && actor.id !== targetUser.id && !isAdmin) return interaction.editReply({ content: '❌ Only admins can change nicknames for others.', ephemeral: true });
+    if (!targetMember) return interaction.editReply({ content: 'Could not find the member.', ephemeral: true });
+    if (targetUser && actor.id !== targetUser.id && !isAdmin) return interaction.editReply({ content: 'Only admins can change nicknames for others.', ephemeral: true });
 
     const player = await Player.load(targetMember);
 
@@ -56,7 +56,7 @@ module.exports = {
       // 2. Handle display toggle
       if (displayEnabled !== null) {
         if (displayEnabled && !player.displayUsername) {
-          return interaction.editReply({ content: '❌ You haven\'t set any custom nickname yet. Use `/nickname newnick:yourname` first.', ephemeral: true });
+          return interaction.editReply({ content: 'You haven\'t set any custom nickname yet. Use `/nickname newnick:yourname` first.', ephemeral: true });
         }
         // Assuming we need a property to track if display is enabled or disabled
         // If your Player class doesn't have a 'displayEnabled' flag, we might need to add one.
@@ -64,10 +64,10 @@ module.exports = {
         await player.setDisplayUsername(displayEnabled ? (player.displayUsername || newnick) : null);
       }
       
-      return interaction.editReply({ content: `✅ Updated settings for <@${targetMember.id}>.`, ephemeral: true });
+      return interaction.editReply({ content: `Updated settings for <@${targetMember.id}>.`, ephemeral: true });
     } catch (err) {
       console.warn(`[nickname] Failed:`, err.message);
-      return interaction.editReply({ content: '❌ Failed to change nickname settings.', ephemeral: true });
+      return interaction.editReply({ content: 'Failed to change nickname settings.', ephemeral: true });
     }
   }
 };

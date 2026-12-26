@@ -26,7 +26,7 @@ module.exports = {
     // Safety check
     if (!channel || !targetCategory) {
       return interaction.reply({
-        content: '❌ Invalid channel or category.',
+        content: 'Invalid channel or category.',
         ephemeral: true
       });
     }
@@ -34,13 +34,13 @@ module.exports = {
     try {
       await channel.edit({ parent: targetCategory.id });
       await interaction.reply({
-        content: `✅ Moved <#${channel.id}> to category **${targetCategory.name}**.`,
+        content: `Moved <#${channel.id}> to category **${targetCategory.name}**.`,
         ephemeral: false
       });
     } catch (err) {
       console.error('[Move Command] Failed to move channel:', err);
       await interaction.reply({
-        content: '❌ Failed to move the channel. Do I have permission?',
+        content: 'Failed to move the channel. Do I have permission?',
         ephemeral: true
       });
     }

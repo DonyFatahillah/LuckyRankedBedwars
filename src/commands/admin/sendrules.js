@@ -13,12 +13,12 @@ module.exports = {
 
     async execute(interaction) {
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-            return interaction.reply({ content: '❌ You do not have permission.', ephemeral: true });
+            return interaction.reply({ content: 'You do not have permission.', ephemeral: true });
         }
 
         // Send directly without deferReply or ephemeral
         const embed1 = new EmbedBuilder()
-            .setTitle('📌 Server Rules & Guidelines')
+            .setTitle('Server Rules & Guidelines')
             .setDescription(
                 'Welcome to our community! By joining and remaining in this server, you agree to abide by these rules, as well as the official Discord Terms of Service (ToS) and Community Guidelines.'
             )
@@ -61,7 +61,7 @@ module.exports = {
             .setColor('#FF8C00');
 
         await interaction.channel.send({
-            content: '📢 Server Rules & Guidelines',
+            content: 'Server Rules & Guidelines',
             embeds: [embed1, embed2, embed3, embed4]
         });
     }

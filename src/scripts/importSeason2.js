@@ -12,7 +12,7 @@ const SEASON2_ELO_PATH = path.join(__dirname, '../../data/elo-season-2.json');
 async function importSeason2ToMongo() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { dbName: 'RankedBedwars' });
-    console.log('🚀 Connected to MongoDB');
+    console.log('Connected to MongoDB');
 
     const stats = JSON.parse(fs.readFileSync(SEASON2_STATS_PATH, 'utf-8'));
     const elos = JSON.parse(fs.readFileSync(SEASON2_ELO_PATH, 'utf-8'));
@@ -22,7 +22,7 @@ async function importSeason2ToMongo() {
       ...Object.keys(elos),
     ]);
 
-    console.log(`📊 Found ${allUserIds.size} users to import from Season 2.`);
+    console.log(`Found ${allUserIds.size} users to import from Season 2.`);
 
     for (const userId of allUserIds) {
       const s = stats[userId] || {};
@@ -51,13 +51,13 @@ async function importSeason2ToMongo() {
         },
         { upsert: true, returnDocument: 'after' }
       );
-      console.log(`✅ Imported: ${s.username || userId}`);
+      console.log(`Imported: ${s.username || userId}`);
     }
 
-    console.log('🎉 Successfully imported Season 2 data to MongoDB.');
+    console.log('Successfully imported Season 2 data to MongoDB.');
     process.exit(0);
   } catch (err) {
-    console.error('❌ Import failed:', err);
+    console.error('Import failed:', err);
     process.exit(1);
   }
 }

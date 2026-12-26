@@ -129,9 +129,20 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
+const { isUnrankedMatch } = require('../src/utils/unrankedMatch');
+const { confirmedSubmissionText } = load('src/utils/matchLogger.js', {
+  'discord.js': {}, './redisClient': {}, '../models/MatchLogSchema': {}, './unrankedMatch': { isUnrankedMatch }
+});
+
 for (const mode of ['4v4', '2v2', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_UR_CROSS']) {
-  test(`auto-confirm passes ${mode} match stats to the image and normalizes teamA winner`, async () => {
+  const unranked = mode.startsWith('2v2_UR_');
+  test(unranked ? `auto-confirm skips scoring for ${mode}` : `auto-confirm scores ${mode} and updates the submission`, async () => {
     let imageResults;
+    let cleaned, edited;
+    const submission = {
+      content: `Match **#ABC**\n${mode === '4v4' ? '📝 ' : ''}**Status:** Pending\n\n🟥 **Team 1:** One`,
+      edit: async payload => { edited = payload.content; }
+    };
     const players = new Map(['One', 'Two'].map((name, i) => [String(i), {
       username: name, ingameUsername: name, elo: 100, double_elo: 500,
       win: async function (id, mvp, bed, doubles) { this[doubles ? 'double_elo' : 'elo'] += 25; },
@@ -145,7 +156,9 @@ for (const mode of ['4v4', '2v2', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_U
       },
       '../models/Player': { load: async member => players.get(member.id) },
       '../config/eloQueues': { isAllRankQueue: () => false },
-      './matchLogger': { getLogs: () => ({}), updateMatchStatus: async () => {}, editLogEmbed: async () => {} },
+      './unrankedMatch': { isUnrankedMatch, cleanupUnrankedMatch: async (guild, match) => { cleaned = match.gameId; } },
+      './matchLogger': { getLogs: async () => ({ ABC: { messageId: 'submission' } }), confirmedSubmissionText,
+        updateMatchStatus: async () => {}, editLogEmbed: async () => {} },
       './scoreStats': { getMatchStats, formatScoreStats },
       './EloRank': { getRankByElo: () => ({ name: 'TestRank' }) },
       './scoreImage': { generateScoreImage: async (id, winner, results) => { imageResults = results; return {}; } }
@@ -155,7 +168,11 @@ for (const mode of ['4v4', '2v2', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_U
     let fetches = 0;
     const guild = {
       id: 'guild', members: { fetch: async id => ({ id }) },
-      channels: { fetch: async () => ++fetches === 1 ? scoring : null }
+      channels: { fetch: async () => {
+        if (++fetches === 1) return scoring;
+        if (fetches === 2) return null;
+        return { messages: { fetch: async id => id === 'submission' ? submission : null } };
+      } }
     };
     const prefix = mode.startsWith('2v2') ? 'doubles_' : '';
     await autoConfirm({}, guild, 'ABC', {
@@ -163,16 +180,21 @@ for (const mode of ['4v4', '2v2', '2v2_SIDE', '2v2_CROSS', '2v2_UR_SIDE', '2v2_U
       players: [{ ign: 'One', team: 'teamA', [`${prefix}kills`]: 8, [`${prefix}deaths`]: 3,
         [`${prefix}diamonds`]: 12, [`${prefix}emeralds`]: 6 }]
     });
+    if (unranked) {
+      assert.equal(cleaned, 'ABC');
+      assert.equal(summary, undefined);
+      assert.equal(imageResults, undefined);
+      assert.equal(edited, undefined);
+      return;
+    }
+    assert.equal(edited, 'Match **#ABC**\n**Status:** Confirmed\nConfirmed by [AUTO-CONFIRM]\n\n🟥 **Team 1:** One');
     const winner = imageResults.find(p => p.username === 'One');
-    assert.equal(winner.result, '🏆 Win');
+    assert.equal(winner.result, 'Win');
     assert.equal(winner.oldElo, mode.startsWith('2v2') ? 500 : 100);
-    assert.equal(winner.newElo, winner.oldElo + (mode.startsWith('2v2_UR_') ? 0 : 25));
+    assert.equal(winner.newElo, winner.oldElo + 25);
     assert.equal(winner.kills, 8);
     assert.equal(winner.diamonds, 12);
-    if (mode.startsWith('2v2_UR_')) {
-      assert.match(summary.content, /Unranked/);
-      for (const result of imageResults) assert.equal(result.newElo, result.oldElo);
-    }
+    assert.equal(imageResults.find(p => p.username === 'Two').result, 'Loss');
     assert.equal(imageResults.find(p => p.username === 'Two').kills, null);
   });
 }

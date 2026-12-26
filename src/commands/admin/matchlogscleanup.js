@@ -21,10 +21,10 @@ module.exports = {
         fs.writeFileSync(LOGS_PATH, JSON.stringify({}, null, 2));
       }
 
-      await interaction.editReply({ content: '✅ All match logs have been deleted.' });
+      await interaction.editReply({ content: 'All match logs have been deleted.' });
     } catch (err) {
       console.error('[MatchLogsCleanup] Error:', err);
-      await interaction.editReply({ content: '❌ Failed to clean up match logs.' });
+      await interaction.editReply({ content: 'Failed to clean up match logs.' });
     }
   }
 };

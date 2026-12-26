@@ -16,7 +16,7 @@ module.exports = {
     // ✅ Restrict button use to admins only
     if (!interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
       return await interaction.reply({
-        content: '❌ You do not have permission to use this button.',
+        content: 'You do not have permission to use this button.',
         flags: [64]
       });
     }
@@ -25,7 +25,7 @@ module.exports = {
 
     const member = await interaction.guild.members.fetch(userId).catch(() => null);
     if (!member) {
-      return await interaction.editReply({ content: '❌ Could not find the user.' });
+      return await interaction.editReply({ content: 'Could not find the user.' });
     }
 
     const verifiedRoleId = process.env.VERIFIED_ROLE_ID || '1401289452633985086';
@@ -34,7 +34,7 @@ module.exports = {
     // 🛑 Prevent repeated verification
     if (action === 'approve' && alreadyVerified) {
       await interaction.editReply({
-        content: `❌ This user is already verified.`
+        content: `This user is already verified.`
       });
       return disableButtons(interaction.message);
     }
@@ -43,7 +43,7 @@ module.exports = {
     if (action === 'deny') {
       // Optional: tag users as "denied" using a role or nickname suffix if needed
       await interaction.editReply({
-        content: `❌ This user is already denied or not eligible.`
+        content: `This user is already denied or not eligible.`
       });
       return disableButtons(interaction.message);
     }
@@ -63,7 +63,7 @@ module.exports = {
       }
 
       await interaction.editReply({
-        content: `✅ ${member} has been verified and renamed to **[${player.elo}] ${cleanNickname}**.`
+        content: `${member} has been verified and renamed to **[${player.elo}] ${cleanNickname}**.`
       });
 
       return disableButtons(interaction.message);

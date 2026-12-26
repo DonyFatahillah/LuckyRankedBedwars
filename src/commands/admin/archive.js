@@ -19,15 +19,15 @@ module.exports = {
     const channel = interaction.options.getChannel('channel');
 
     if (!channel || ![ChannelType.GuildText, ChannelType.GuildVoice].includes(channel.type)) {
-      return interaction.reply({ content: '❌ Please provide a valid text or voice channel.', ephemeral: true });
+      return interaction.reply({ content: 'Please provide a valid text or voice channel.', ephemeral: true });
     }
 
     try {
       await channel.setParent(ARCHIVE_CATEGORY_ID, { lockPermissions: false });
-      await interaction.reply({ content: `✅ Channel **${channel.name}** has been archived.` });
+      await interaction.reply({ content: `Channel **${channel.name}** has been archived.` });
     } catch (err) {
       console.error('[Archive] Failed to move channel:', err);
-      return interaction.reply({ content: '❌ Failed to archive the channel.', ephemeral: true });
+      return interaction.reply({ content: 'Failed to archive the channel.', ephemeral: true });
     }
   },
 };

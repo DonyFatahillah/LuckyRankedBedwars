@@ -45,7 +45,7 @@ async function migrate() {
   }
 
   fs.writeFileSync(STATS_PATH, JSON.stringify(newStats, null, 2));
-  console.log('✅ Migration complete: Updated playerStats.json structure.');
+  console.log('Migration complete: Updated playerStats.json structure.');
   process.exit(0);
 }
 

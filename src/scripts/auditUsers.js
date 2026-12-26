@@ -38,15 +38,15 @@ async function auditUsers() {
   try {
     if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not set in .env');
     await mongoose.connect(process.env.MONGODB_URI, { dbName: 'RankedBedwars' });
-    console.log('🚀 Connected to MongoDB');
+    console.log('Connected to MongoDB');
 
     await client.login(process.env.DISCORD_TOKEN);
-    console.log('🤖 Logged into Discord');
+    console.log('Logged into Discord');
 
     const guild = await client.guilds.fetch(process.env.GUILD_ID);
     const members = await guild.members.fetch();
 
-    console.log(`📊 Auditing ${members.size} members...`);
+    console.log(`Auditing ${members.size} members...`);
 
     for (const [memberId, member] of members) {
       // Skip bots
@@ -64,7 +64,7 @@ async function auditUsers() {
         const hasRankRole = member.roles.cache.some(role => RANK_ROLE_IDS.includes(role.id));
 
         if (hasRankRole) {
-          console.log(`🧹 Found invalid user: ${member.user.username} (${memberId}). Cleaning up...`);
+          console.log(`Found invalid user: ${member.user.username} (${memberId}). Cleaning up...`);
           
           try {
             // Remove roles
@@ -72,17 +72,17 @@ async function auditUsers() {
               if (member.roles.cache.has(rankId)) await member.roles.remove(rankId);
             }
 
-            console.log(`✅ Roles removed for ${member.user.username}`);
+            console.log(`Roles removed for ${member.user.username}`);
           } catch (err) {
-            console.error(`❌ Failed to clean up ${member.user.username}:`, err.message);
+            console.error(`Failed to clean up ${member.user.username}:`, err.message);
           }
         }
       }
     }
 
-    console.log('🎉 Audit complete.');
+    console.log('Audit complete.');
   } catch (err) {
-    console.error('❌ Audit failed:', err);
+    console.error('Audit failed:', err);
   } finally {
     client.destroy();
   }

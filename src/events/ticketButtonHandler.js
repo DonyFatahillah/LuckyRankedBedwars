@@ -30,7 +30,7 @@ module.exports = {
     // ❌ Check if user is banned from opening tickets
     if (await isBanned(user.id)) {
       return interaction.reply({
-        content: '⛔ You are banned from opening tickets.',
+        content: 'You are banned from opening tickets.',
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -49,7 +49,7 @@ module.exports = {
 
     if (existing) {
       return interaction.reply({
-        content: `❌ You already have an open **${type}** ticket: ${existing}`,
+        content: `You already have an open **${type}** ticket: ${existing}`,
         flags: MessageFlags.Ephemeral,
       });
     }
@@ -84,7 +84,7 @@ module.exports = {
 
     // ✅ Acknowledge interaction
     await interaction.reply({
-      content: `🎟️ Ticket created: ${ticketChannel}`,
+      content: `Ticket created: ${ticketChannel}`,
       flags: MessageFlags.Ephemeral,
     });
 
@@ -99,7 +99,7 @@ module.exports = {
       const ticketLogs = await interaction.guild.channels.fetch(TICKET_LOGS_CHANNEL_ID);
       if (ticketLogs?.send) {
         await ticketLogs.send({
-          content: `🗃️ <@${user.id}>, your ticket **${ticketName}** has been created in ${ticketChannel}.`,
+          content: `<@${user.id}>, your ticket **${ticketName}** has been created in ${ticketChannel}.`,
         });
       }
     } catch (err) {
@@ -111,7 +111,7 @@ module.exports = {
       const staffLogs = await interaction.guild.channels.fetch(TICKET_STAFF_LOGS_ID);
       if (staffLogs?.send) {
         await staffLogs.send({
-          content: `📩 <@${user.id}> opened a \`${type}\` ticket: ${ticketChannel} <@&${STAFF_ROLE_ID}>`,
+          content: `<@${user.id}> opened a \`${type}\` ticket: ${ticketChannel} <@&${STAFF_ROLE_ID}>`,
         });
       }
     } catch (err) {

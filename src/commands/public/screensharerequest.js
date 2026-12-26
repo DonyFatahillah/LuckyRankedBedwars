@@ -37,11 +37,11 @@ module.exports = {
 
     // Embed for request
     const embed = new EmbedBuilder()
-      .setTitle(`📢 Screenshare Request: ${requestId}`)
+      .setTitle(`Screenshare Request: ${requestId}`)
       .setDescription([
-        `👤 Player: ${player.tag}`,
-        `📝 Reason: ${reason}`,
-        link ? `🔗 Link: ${link}` : null
+        `Player: ${player.tag}`,
+        `Reason: ${reason}`,
+        link ? `Link: ${link}` : null
       ].filter(Boolean).join('\n'))
       .setColor(0xffa500)
       .setTimestamp();
@@ -50,7 +50,7 @@ module.exports = {
     if (media.contentType?.startsWith('image/')) {
       embed.setImage(media.url); // show image directly
     } else if (media.contentType?.startsWith('video/')) {
-      embed.addFields({ name: '📎 Video', value: `[Click to view](${media.url})` }); // video as link
+      embed.addFields({ name: 'Video', value: `[Click to view](${media.url})` }); // video as link
     }
 
     // Send to request & staff channels
@@ -75,7 +75,7 @@ module.exports = {
 
     // Send mention message in the channel
     await tempChannel.send({
-      content: `📢 Screenshare request created!\n${player} (suspected player) and <@&${process.env.STAFF_ROLE_ID}> (staff) are notified here.`,
+      content: `Screenshare request created!\n${player} (suspected player) and <@&${process.env.STAFF_ROLE_ID}> (staff) are notified here.`,
       embeds: [embed]
     }).catch(() => {});
 
@@ -103,6 +103,6 @@ module.exports = {
       saveLogs();
     }, 60 * 60 * 1000);
 
-    await interaction.reply({ content: `✅ Screenshare request for ${player.tag} submitted with ID ${requestId}.`, ephemeral: true });
+    await interaction.reply({ content: `Screenshare request for ${player.tag} submitted with ID ${requestId}.`, ephemeral: true });
   }
 };

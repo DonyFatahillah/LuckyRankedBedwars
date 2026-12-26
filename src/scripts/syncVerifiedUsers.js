@@ -58,7 +58,7 @@ async function syncVerifiedUsers(client, membersArg = null) {
           // Member is still in guild but lost verified role — clean up their Discord state
           await member.roles.remove(verifiedRoleId).catch(console.error);
           await member.setNickname(member.user.username).catch(console.error);
-          console.log(`🧹 Cleaned up ${member.user.username}`);
+          console.log(`Cleaned up ${member.user.username}`);
         }
 
         // Always clear the Redis cache so stale data doesn't linger
@@ -66,11 +66,11 @@ async function syncVerifiedUsers(client, membersArg = null) {
         cleanedCount++;
       }
     } catch (err) {
-      console.warn(`⚠️ Error processing player ${player.userId}: ${err.message}`);
+      console.warn(`Error processing player ${player.userId}: ${err.message}`);
     }
   }
 
-  console.log(`🎉 Verified user sync complete. Cleaned up ${cleanedCount} players.`);
+  console.log(`Verified user sync complete. Cleaned up ${cleanedCount} players.`);
 }
 
 module.exports = syncVerifiedUsers;

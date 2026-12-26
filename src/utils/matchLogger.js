@@ -128,13 +128,13 @@ async function sendLogToStaffChannel(client, guildId, gameId, channelIds, bedbre
   let statusField = `\`${status.toUpperCase()}\``;
   if (status === 'confirmed' && log.winner) {
     const winningTeam = log.winner === 'team1' ? 'Team 1' : 'Team 2';
-    statusField += `\n🏆 **Winner:** ${winningTeam}`;
+    statusField += `\n**Winner:** ${winningTeam}`;
   } else if (status === 'void') {
-    statusField = '`VOID` ❌';
+    statusField = '`VOID`';
   }
 
   const embed = new EmbedBuilder()
-    .setTitle(`📘 Match Log — #${gameId}`)
+    .setTitle(`Match Log — #${gameId}`)
     .addFields(
       { name: 'Team 1', value: team1, inline: false },
       { name: 'Team 2', value: team2, inline: false },
@@ -143,9 +143,9 @@ async function sendLogToStaffChannel(client, guildId, gameId, channelIds, bedbre
     .setColor(status === 'confirmed' ? 0x00ff00 : status === 'void' ? 0xff0000 : 0xffa500)
     .setTimestamp();
 
-  if (bedbreaker) embed.addFields({ name: '🔨 Bedbreaker', value: bedbreaker, inline: false });
+  if (bedbreaker) embed.addFields({ name: 'Bedbreaker', value: bedbreaker, inline: false });
   if (log.topKiller && log.kills !== undefined) {
-    embed.addFields({ name: '⚔️ Top Killer', value: `${log.topKiller} (${log.kills} kills)`, inline: false });
+    embed.addFields({ name: 'Top Killer', value: `${log.topKiller} (${log.kills} kills)`, inline: false });
   }
 
   const channels = Array.isArray(channelIds) ? channelIds : [channelIds];
@@ -173,6 +173,11 @@ async function sendLogToStaffChannel(client, guildId, gameId, channelIds, bedbre
   await saveLogs(gameId);
 }
 
+// Submissions posted before the text cleanup used a memo icon on the status line.
+function confirmedSubmissionText(content, confirmedBy) {
+  return content.replace(/^(?:📝 )?\*\*Status:\*\* .*/im, `**Status:** Confirmed\nConfirmed by ${confirmedBy}`);
+}
+
 async function editLogEmbed(client, guildId, gameId, channelId, status, options = {}) {
   const log = await getMatchLog(gameId);
   if (!log || !log.messageIds?.[channelId]) return;
@@ -185,7 +190,7 @@ async function editLogEmbed(client, guildId, gameId, channelId, status, options 
   if (!message) return;
 
   const embed = new EmbedBuilder()
-    .setTitle(status === 'confirmed' ? `✅ Match #${gameId} Confirmed` : status === 'void' ? `❌ Match #${gameId} Voided` : `📘 Match Log — #${gameId}`)
+    .setTitle(status === 'confirmed' ? `Match #${gameId} Confirmed` : status === 'void' ? `Match #${gameId} Voided` : `Match Log — #${gameId}`)
     .addFields(
       { name: 'Team 1', value: log.team1.map(id => `<@${id}>`).join(', '), inline: false },
       { name: 'Team 2', value: log.team2.map(id => `<@${id}>`).join(', '), inline: false }
@@ -194,12 +199,12 @@ async function editLogEmbed(client, guildId, gameId, channelId, status, options 
     .setTimestamp()
     .setFooter({ text: `Status: ${status.toUpperCase()}` });
 
-  if (status === 'confirmed' && log.winner) embed.addFields({ name: '🏆 Winner', value: log.winner === 'team1' ? 'Team 1' : 'Team 2', inline: false });
-  if (options.mvp) embed.addFields({ name: '🎖️ MVP', value: options.mvp, inline: true });
-  if (options.topKiller) embed.addFields({ name: '⚔️ Top Killer', value: options.topKiller, inline: true });
-  if (options.bedbreaker) embed.addFields({ name: '🔨 Winning Bedbreaker', value: options.bedbreaker, inline: true });
-  if (options.loseBedbreaker && options.loseBedbreaker !== 'null') embed.addFields({ name: '🔨 Losing Bedbreaker', value: options.loseBedbreaker, inline: true });
-  if (options.confirmedBy) embed.addFields({ name: '✅ Confirmed By', value: options.confirmedBy, inline: false });
+  if (status === 'confirmed' && log.winner) embed.addFields({ name: 'Winner', value: log.winner === 'team1' ? 'Team 1' : 'Team 2', inline: false });
+  if (options.mvp) embed.addFields({ name: 'MVP', value: options.mvp, inline: true });
+  if (options.topKiller) embed.addFields({ name: 'Top Killer', value: options.topKiller, inline: true });
+  if (options.bedbreaker) embed.addFields({ name: 'Winning Bedbreaker', value: options.bedbreaker, inline: true });
+  if (options.loseBedbreaker && options.loseBedbreaker !== 'null') embed.addFields({ name: 'Losing Bedbreaker', value: options.loseBedbreaker, inline: true });
+  if (options.confirmedBy) embed.addFields({ name: 'Confirmed By', value: options.confirmedBy, inline: false });
 
   await message.edit({ embeds: [embed] });
 }
@@ -226,4 +231,4 @@ async function getLogs() {
   }
 }
 
-module.exports = { loadLogs, saveLogs, getMatchLog, getLogs, logMatch, updateMatchStatus, updateMatchDetails, sendLogToStaffChannel, editLogEmbed };
+module.exports = { loadLogs, saveLogs, getMatchLog, getLogs, logMatch, updateMatchStatus, updateMatchDetails, sendLogToStaffChannel, editLogEmbed, confirmedSubmissionText };

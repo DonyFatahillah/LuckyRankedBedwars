@@ -95,7 +95,7 @@ module.exports = async function runCleanup(client, membersArg = null) {
         await member.setNickname(fallback).catch(() => {});
       }
 
-      console.log(`🧹 Removed unverified user: ${member.user.tag} (${userId})`);
+      console.log(`Removed unverified user: ${member.user.tag} (${userId})`);
     }
   }
 
@@ -103,6 +103,6 @@ module.exports = async function runCleanup(client, membersArg = null) {
   fs.writeFileSync(STATS_PATH, JSON.stringify(playerStats, null, 2));
   fs.writeFileSync(ELO_PATH, JSON.stringify(eloData, null, 2));
 
-  console.log(`🧹 [Cleanup] Removed ${removed.notInServer.length} users not in server.`);
-  console.log(`🧹 [Cleanup] Removed ${removed.notVerified.length} unverified users.`);
+  console.log(`[Cleanup] Removed ${removed.notInServer.length} users not in server.`);
+  console.log(`[Cleanup] Removed ${removed.notVerified.length} unverified users.`);
 };

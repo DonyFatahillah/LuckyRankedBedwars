@@ -9,7 +9,7 @@ function buildDetailedProfile(source, mcName) {
   const format = value => count(value).toLocaleString('en-US');
   const ratio = (a, b) => (b === 0 ? a : a / b).toFixed(2);
   const embed = new EmbedBuilder()
-    .setTitle(`📊 Ranked Bedwars — ${escapeMarkdown(mcName)}`)
+    .setTitle(`Ranked Bedwars — ${escapeMarkdown(mcName)}`)
     .setColor(0x5865F2)
     .setThumbnail(`https://mc-heads.net/avatar/${encodeURIComponent(source.ingameUsername || mcName)}/128`)
     .setDescription('Recorded ranked totals, separated by mode. Resources are cumulative collected amounts.')
@@ -116,7 +116,7 @@ module.exports = {
       });
 
       if (!playerData) {
-        return interaction.editReply({ content: `❌ No player found with Minecraft username: **${minecraftUsername}**` });
+        return interaction.editReply({ content: `No player found with Minecraft username: **${minecraftUsername}**` });
       }
 
       member = await guild.members.fetch(playerData.userId).catch(() => null);
@@ -126,19 +126,19 @@ module.exports = {
       
       // ❌ Block if target is the bot itself
       if (user.id === process.env.CLIENT_ID) {
-        return interaction.editReply({ content: '❌ Unable to find that user data' });
+        return interaction.editReply({ content: 'Unable to find that user data' });
       }
 
       member = await guild.members.fetch(user.id).catch(() => null);
       
       if (!member || !member.roles.cache.has(verifiedRoleId)) {
-        return interaction.editReply({ content: '❌ This user is not verified or has no linked account.' });
+        return interaction.editReply({ content: 'This user is not verified or has no linked account.' });
       }
 
       playerData = await PlayerModel.findOne({ userId: user.id });
       
       if (!playerData && !member) {
-        return interaction.editReply({ content: '❌ Unable to find that user data' });
+        return interaction.editReply({ content: 'Unable to find that user data' });
       }
     }
 
@@ -168,7 +168,7 @@ module.exports = {
       const baseName = player.ingameUsername || player.discordUsername;
       mcName = baseName;
     } else {
-      return interaction.editReply({ content: '❌ Unable to find that user data' });
+      return interaction.editReply({ content: 'Unable to find that user data' });
     }
 
     if (detailed) {
@@ -193,7 +193,7 @@ module.exports = {
     attachment.setName('profile.png');
 
     await interaction.editReply({
-      content: `📜 Profile of **${mcName}**${mode === 'doubles' ? ' — Doubles (2v2 SIDE / CROSS) • Recent games: all modes' : ''}`,
+      content: `Profile of **${mcName}**${mode === 'doubles' ? ' — Doubles (2v2 SIDE / CROSS) • Recent games: all modes' : ''}`,
       files: [attachment]
     });
   }

@@ -138,11 +138,11 @@ test('slot changes respect the global limit and reject invalid or undersized val
   const h = harness({ 'partyLimit.json': { limit: 2 } });
   await h.run('create');
   for (const number of [0, -1, 3, 1.5]) {
-    assert.match((await h.run('slot', { number })).content, /❌/);
+    assert.match((await h.run('slot', { number })).content, number === 3 ? /current global limit/ : /Slot count must be/);
     assert.equal(h.system.getPartyByLeader('leader').maxMembers, 2);
   }
   h.limits.setGlobalPartyLimit(3);
-  assert.match((await h.run('slot', { number: 3 })).content, /✅/);
+  assert.equal((await h.run('slot', { number: 3 })).content, 'Party slot count set to **3**.');
   const party = h.system.getPartyByLeader('leader');
   party.members.push('guest');
   assert.match((await h.run('slot', { number: 1 })).content, /current member count/);

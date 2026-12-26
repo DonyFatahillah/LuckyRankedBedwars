@@ -37,7 +37,7 @@ module.exports = {
     const reason = interaction.options.getString('reason')?.trim()
       || 'The player has been striked due to a violation to the rules.';
 
-    if (!member) return interaction.editReply({ content: '❌ Member not found.', ephemeral: true });
+    if (!member) return interaction.editReply({ content: 'Member not found.', ephemeral: true });
 
     // Clean up expired punishments
     await PunishmentModel.deleteMany({ userId: member.id, type: 'strike', expiresAt: { $lte: new Date() } });
@@ -57,7 +57,7 @@ module.exports = {
 
     if (currentStrikeLevel >= STRIKE_ROLES.length) {
       return interaction.editReply({
-        content: `⚠️ ${member} already has the highest strike level (III).`,
+        content: `${member} already has the highest strike level (III).`,
         ephemeral: true
       });
     }
@@ -91,29 +91,29 @@ module.exports = {
       }
 
       await interaction.editReply({
-        content: `✅ ${member} has been given **Strike ${nextLabel}**.`,
+        content: `${member} has been given **Strike ${nextLabel}**.`,
         ephemeral: false
       });
 
       const embed = new EmbedBuilder()
-        .setTitle(`⚠️ Strike ${nextLabel} Issued`)
+        .setTitle(`Strike ${nextLabel} Issued`)
         .addFields(
           { name: 'Member', value: `${member}`, inline: true },
           { name: 'Strike Level', value: nextLabel, inline: true },
           { name: 'Expires At', value: `<t:${Math.floor(newStrike.expiresAt.getTime() / 1000)}:R>`, inline: true },
-          { name: '📄 Reason', value: reason }
+          { name: 'Reason', value: reason }
         )
         .setColor(nextStrikeLevel === 3 ? 0xff0000 : 0xffa500)
         .setTimestamp();
 
       if (banDurationDays > 0) {
         embed.addFields({
-          name: '🚫 Ranked Ban',
+          name: 'Ranked Ban',
           value: `Applied for ${banDurationDays} days. Expires <t:${Math.floor(newBan.expiresAt.getTime() / 1000)}:R>`
         });
       } else {
         embed.addFields({
-          name: 'ℹ️ Note',
+          name: 'Note',
           value: `Strike I has no ranked ban and will auto-expire in 7 days.`
         });
       }
@@ -124,9 +124,9 @@ module.exports = {
     } catch (err) {
       console.error('[Strike] Failed to apply:', err);
       if (!interaction.replied && !interaction.deferred) {
-        await interaction.reply({ content: '❌ Failed to assign strike. Check bot permissions.', ephemeral: true });
+        await interaction.reply({ content: 'Failed to assign strike. Check bot permissions.', ephemeral: true });
       } else {
-        await interaction.editReply({ content: '❌ Failed to assign strike. Check bot permissions.', ephemeral: true });
+        await interaction.editReply({ content: 'Failed to assign strike. Check bot permissions.', ephemeral: true });
       }
     }
   }

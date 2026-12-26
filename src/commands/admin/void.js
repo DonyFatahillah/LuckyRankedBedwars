@@ -94,13 +94,13 @@ module.exports = {
     let match = await getMatchLog(gameId);
 
     if (!match && !activeMatch) {
-      return interaction.editReply({ content: `❌ Match ${gameId} not found.`, ephemeral: true });
+      return interaction.editReply({ content: `Match ${gameId} not found.`, ephemeral: true });
     }
 
     if (activeMatch && isUnrankedMatch(activeMatch)) {
       await publishMatchVoid({ matchId: gameId, action: 'void' });
       await cleanupUnrankedMatch(guild, activeMatch);
-      return interaction.editReply({ content: `✅ Unranked match #${gameId} voided. No result data saved.` });
+      return interaction.editReply({ content: `Unranked match #${gameId} voided. No result data saved.` });
     }
 
     if (!match && activeMatch) {
@@ -203,7 +203,7 @@ module.exports = {
         results.push({
           name: player.username,
           nickname: member.displayName,
-          result: isWinner ? '🏆 Win' : '❌ Loss',
+          result: isWinner ? 'Win' : 'Loss',
           oldElo,
           newElo: isDoubles ? player.double_elo : player.elo
         });
@@ -232,7 +232,7 @@ module.exports = {
         }
 
         const embed = new EmbedBuilder()
-          .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Match Voided' : 'ELO Reverted'}`)
+          .setTitle(`Game #${gameId} — ${isUnranked ? 'Unranked Match Voided' : 'ELO Reverted'}`)
           .setDescription(`**Reason:** ${reason}\n\n__**Players:**__\n${results.map(r => `**${r.nickname}** — \`${r.oldElo}\` ➝ \`${r.newElo}\``).join('\n')}`)
           .setColor(0xe74c3c)
           .setTimestamp();
@@ -258,7 +258,7 @@ module.exports = {
 
     try {
       await interaction.editReply({
-        content: `✅ Match ${gameId} has been voided.${isUnranked ? ' (Unranked — no ranked stats changed)' : removedFromActive ? '' : ' (ELO reverted)'}`,
+        content: `Match ${gameId} has been voided.${isUnranked ? ' (Unranked — no ranked stats changed)' : removedFromActive ? '' : ' (ELO reverted)'}`,
         ephemeral: true
       });
     } catch (err) {

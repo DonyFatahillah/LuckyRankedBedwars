@@ -33,7 +33,7 @@ module.exports = {
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
 
     if (!member) {
-      return interaction.editReply({ content: '❌ Could not find the member.' });
+      return interaction.editReply({ content: 'Could not find the member.' });
     }
 
     // Remove strike roles
@@ -54,13 +54,13 @@ module.exports = {
     const logChannel = await interaction.guild.channels.fetch(PUNISHMENT_LOGS_CHANNEL_ID).catch(() => null);
     if (logChannel) {
       const embed = new EmbedBuilder()
-        .setTitle('🧹 Strike/Ban Cleared')
+        .setTitle('Strike/Ban Cleared')
         .setDescription(`<@${user.id}> has had all strike/ban roles and data removed.`)
         .setColor(0x00bfff)
         .setTimestamp();
       await logChannel.send({ embeds: [embed] });
     }
 
-    return interaction.editReply({ content: `✅ All strikes/bans removed from <@${user.id}>.` });
+    return interaction.editReply({ content: `All strikes/bans removed from <@${user.id}>.` });
   }
 };

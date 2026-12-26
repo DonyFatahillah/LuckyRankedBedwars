@@ -56,7 +56,7 @@ module.exports = {
 
   async execute(interaction) {
     if (!interaction.inGuild() || !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return interaction.reply({ content: '❌ This command is administrator-only.', flags: [64] });
+      return interaction.reply({ content: 'This command is administrator-only.', flags: [64] });
     }
     await interaction.deferReply({ flags: [64] });
     const name = interaction.options.getString('queue');
@@ -66,7 +66,7 @@ module.exports = {
     const hasQueueChanges = Object.keys(OPTIONS).some(option => interaction.options.getBoolean(option) !== null);
     if (!name && !hasResetChanges && !hasQueueChanges) {
       const embed = new EmbedBuilder()
-        .setTitle('⚙️ /settings — Usage')
+        .setTitle('/settings — Usage')
         .setColor(0x5865F2)
         .setDescription('View or change queue rules and the global daily party reset. Administrator permission is required.')
         .addFields(
@@ -104,7 +104,7 @@ module.exports = {
       return interaction.editReply({ content: 'Usage for /settings:', embeds: [embed] });
     }
     if ((hasResetChanges && (name || hasQueueChanges)) || (!name && hasQueueChanges)) {
-      return interaction.editReply({ content: '❌ Change queue settings and global party reset settings in separate commands. Queue toggles require a queue.' });
+      return interaction.editReply({ content: 'Change queue settings and global party reset settings in separate commands. Queue toggles require a queue.' });
     }
     if (!name) {
       try {
@@ -117,7 +117,7 @@ module.exports = {
           console.log(`[PartyReset] ${interaction.user.id} updated schedule: ${JSON.stringify(changes)}`);
         }
         const embed = new EmbedBuilder()
-          .setTitle('⚙️ Daily party reset')
+          .setTitle('Daily party reset')
           .setColor(0x5865F2)
           .setDescription([
             `**Enabled:** \`${reset.enabled}\``,
@@ -126,21 +126,21 @@ module.exports = {
           ].join('\n'))
           .setFooter({ text: 'Use partyresetenabled / partyresettime to edit. Select queue to manage queue rules.' });
         return interaction.editReply({
-          content: hasResetChanges ? '✅ Party reset schedule saved. Changes apply immediately and persist across restarts.' : 'Current daily party reset settings.',
+          content: hasResetChanges ? 'Party reset schedule saved. Changes apply immediately and persist across restarts.' : 'Current daily party reset settings.',
           embeds: [embed]
         });
       } catch (err) {
         console.error('[PartyReset] Could not read/save schedule:', err);
-        return interaction.editReply({ content: '❌ Could not read/save the schedule. Use HH:mm (00:00–23:59), Jakarta GMT+7. Check the bot logs for storage errors.' });
+        return interaction.editReply({ content: 'Could not read/save the schedule. Use HH:mm (00:00–23:59), Jakarta GMT+7. Check the bot logs for storage errors.' });
       }
     }
     const queue = eloQueues.find(queue => queue.voiceChannelId && queue.queueName.toLowerCase() === name.toLowerCase());
     if (!queue) {
-      return interaction.editReply({ content: '❌ Unknown or unconfigured queue. Select one from the queue suggestions.' });
+      return interaction.editReply({ content: 'Unknown or unconfigured queue. Select one from the queue suggestions.' });
     }
     const channel = await interaction.guild.channels.fetch(queue.voiceChannelId).catch(() => null);
     if (!channel?.isVoiceBased()) {
-      return interaction.editReply({ content: '❌ This queue voice channel is unavailable in this server.' });
+      return interaction.editReply({ content: 'This queue voice channel is unavailable in this server.' });
     }
 
     const changes = {};
@@ -154,14 +154,14 @@ module.exports = {
         updateQueueSettings(queue, changes);
       } catch (err) {
         console.error(`[QueueSettings] Failed to save ${queue.queueName}:`, err);
-        return interaction.editReply({ content: '❌ Could not save queue settings. No live settings were changed. Check the bot logs.' });
+        return interaction.editReply({ content: 'Could not save queue settings. No live settings were changed. Check the bot logs.' });
       }
       await logStaffCommand(interaction).catch(err => console.error('[QueueSettings] Staff log failed:', err));
       console.log(`[QueueSettings] ${interaction.user.id} updated ${queue.queueName}: ${JSON.stringify(changes)}`);
     }
 
     const embed = new EmbedBuilder()
-      .setTitle(`⚙️ Queue settings — ${queue.queueName}`)
+      .setTitle(`Queue settings — ${queue.queueName}`)
       .setColor(0x5865F2)
       .setDescription([
         `**Voice channel:** <#${queue.voiceChannelId}>`,
@@ -171,7 +171,7 @@ module.exports = {
       .setFooter({ text: 'Party rules apply on join and queue polling. Picking changes apply to new matches only.' });
     return interaction.editReply({
       content: changed
-        ? '✅ Queue settings saved and applied. Overrides persist across bot restarts.'
+        ? 'Queue settings saved and applied. Overrides persist across bot restarts.'
         : 'Current queue settings. Supply one or more boolean options to change them.',
       embeds: [embed]
     });

@@ -29,14 +29,14 @@ module.exports = {
     const toUser = interaction.options.getUser('to');
 
     if (fromUser.id === toUser.id) {
-      return interaction.editReply('❌ Source and target users must be different.');
+      return interaction.editReply('Source and target users must be different.');
     }
 
     try {
       // 1. Fetch source data from MongoDB
       const fromDoc = await PlayerModel.findOne({ userId: fromUser.id });
       if (!fromDoc) {
-        return interaction.editReply(`❌ No data found for user **${fromUser.tag}** (ID: ${fromUser.id}) in MongoDB.`);
+        return interaction.editReply(`No data found for user **${fromUser.tag}** (ID: ${fromUser.id}) in MongoDB.`);
       }
 
       // 2. Prepare data for migration
@@ -103,12 +103,12 @@ module.exports = {
         await updateRankRoles(toMember, player.elo);
       }
 
-      await interaction.editReply(`✅ Successfully migrated data from **${fromUser.tag}** to **${toUser.tag}**.`);
+      await interaction.editReply(`Successfully migrated data from **${fromUser.tag}** to **${toUser.tag}**.`);
       await logStaffCommand(interaction);
 
     } catch (err) {
       console.error('[Migrate Command] Error:', err);
-      await interaction.editReply('❌ An error occurred during migration. Check console logs.');
+      await interaction.editReply('An error occurred during migration. Check console logs.');
     }
   }
 };

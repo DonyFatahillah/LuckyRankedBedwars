@@ -40,7 +40,7 @@ module.exports = {
 
     const bans = loadBans();
     if (!bans[user.id]) {
-      return interaction.editReply({ content: `❌ <@${user.id}> is not ranked banned.` });
+      return interaction.editReply({ content: `<@${user.id}> is not ranked banned.` });
     }
 
     delete bans[user.id];
@@ -56,13 +56,13 @@ module.exports = {
     const logChannel = await interaction.guild.channels.fetch(PUNISHMENT_LOGS_CHANNEL_ID).catch(() => null);
     if (logChannel) {
       const embed = new EmbedBuilder()
-        .setTitle('✅ Ranked Ban Removed')
+        .setTitle('Ranked Ban Removed')
         .setDescription(`<@${user.id}> has been manually unbanned from ranked.`)
         .setColor(0x00ff00)
         .setTimestamp();
       await logChannel.send({ embeds: [embed] });
     }
 
-    return interaction.editReply({ content: `✅ <@${user.id}> has been unbanned from ranked.` });
+    return interaction.editReply({ content: `<@${user.id}> has been unbanned from ranked.` });
   }
 };

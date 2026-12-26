@@ -27,7 +27,7 @@ module.exports = {
 
     if (newState.channelId && ALL_QUEUE_IDS.includes(newState.channelId) && memberRoles?.has(BLACKLISTED_ROLE_ID)) {
       await newState.member.voice.disconnect().catch(() => {});
-      await newState.member.send('🚫 You are blacklisted from joining queue channels.').catch(() => {});
+      await newState.member.send('You are blacklisted from joining queue channels.').catch(() => {});
       console.log(`[BlacklistCheck] Disconnected blacklisted player ${newState.member.displayName} via AutoWarp check.`);
       return;
     }

@@ -38,10 +38,10 @@ module.exports = {
       player.double_bedsbroken = 0;
       await player.save();
 
-      await interaction.editReply(`✅ Statistics for ${target.displayName} have been reset.`);
+      await interaction.editReply(`Statistics for ${target.displayName} have been reset.`);
     } catch (err) {
       console.error(err);
-      await interaction.editReply('❌ Failed to reset stats for this user.');
+      await interaction.editReply('Failed to reset stats for this user.');
     }
   }
 };

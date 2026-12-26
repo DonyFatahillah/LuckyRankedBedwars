@@ -97,5 +97,5 @@ module.exports = async function autoConfirmPendingMatches(client) {
   const results = await Promise.all(confirmTasks);
   const confirmedCount = results.filter(Boolean).length;
 
-  console.log(`[AutoConfirm] ✅ Auto-confirmed ${confirmedCount} pending matches`);
+  console.log(`[AutoConfirm] Auto-confirmed ${confirmedCount} pending matches`);
 };

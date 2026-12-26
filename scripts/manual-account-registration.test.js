@@ -352,7 +352,7 @@ for (const type of ['button', 'modal']) {
       await h.panel.handleManualAccountInteraction(h.interaction({ type, ...options }));
       assert.equal(h.calls.registrations.length, 0);
       assert.equal(h.calls.modals.length, 0);
-      assert.match(h.calls.replies[0].content, /❌/);
+      assert.match(h.calls.replies[0].content, /^(Only server administrators|Administrator permission is required)/);
       assert.deepEqual(Array.from(h.calls.replies[0].flags), [64]);
     });
   }

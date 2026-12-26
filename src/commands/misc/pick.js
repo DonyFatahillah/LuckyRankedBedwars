@@ -16,7 +16,7 @@ module.exports = {
 
   async execute(interaction) {
     return interaction.reply({ 
-      content: "❌ The `/pick` command is now deprecated. Please use the **Select Menu** provided in the match chat to pick your teammates.", 
+      content: "The `/pick` command is now deprecated. Please use the **Select Menu** provided in the match chat to pick your teammates.",
       ephemeral: true 
     });
   }

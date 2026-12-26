@@ -33,7 +33,7 @@ module.exports = {
     // ❌ Prevent striked player from vouching
     if (userId === strikedId) {
       return await interaction.editReply({
-        content: '❌ You cannot vouch for your own strike.'
+        content: 'You cannot vouch for your own strike.'
       });
     }
 
@@ -42,18 +42,18 @@ module.exports = {
     const strike = strikes?.[gameId]?.[strikedId];
 
     if (!strike || !match) {
-      return await interaction.editReply({ content: '❌ Strike data not found.' });
+      return await interaction.editReply({ content: 'Strike data not found.' });
     }
 
     const team = strike.team; // 'team1' or 'team2'
     const validVouchers = match[team] || (team === 'team1' ? match.winners : match.losers) || [];
 
     if (!validVouchers.includes(userId)) {
-      return await interaction.editReply({ content: '❌ You are not allowed to vouch for this strike.' });
+      return await interaction.editReply({ content: 'You are not allowed to vouch for this strike.' });
     }
 
     if (strike.vouches.includes(userId)) {
-      return await interaction.editReply({ content: '❌ You have already vouched.' });
+      return await interaction.editReply({ content: 'You have already vouched.' });
     }
 
     // ✅ Record vouch
@@ -64,10 +64,10 @@ module.exports = {
     const staffLog = await interaction.guild.channels.fetch(process.env.STRIKE_STAFF_CHANNEL_ID).catch(() => null);
     if (staffLog) {
       await staffLog.send({
-        content: `📝 <@${userId}> vouched for strike on <@${strikedId}> in match #${gameId}.`,
+        content: `<@${userId}> vouched for strike on <@${strikedId}> in match #${gameId}.`,
       });
     }
 
-    await interaction.editReply({ content: '✅ Your vouch has been recorded.' });
+    await interaction.editReply({ content: 'Your vouch has been recorded.' });
   }
 };

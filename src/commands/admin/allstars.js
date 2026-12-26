@@ -57,7 +57,7 @@ module.exports = {
     const team2Key = interaction.options.getString('team2');
 
     if (team1Key === team2Key) {
-      return interaction.reply({ content: '❌ You must select two different teams.', ephemeral: true });
+      return interaction.reply({ content: 'You must select two different teams.', ephemeral: true });
     }
 
     await interaction.deferReply();
@@ -71,7 +71,7 @@ module.exports = {
     if (team2Channel) team2Channel.members.forEach(m => allowedUserIds.add(m.id));
 
     if (allowedUserIds.size === 0) {
-      return interaction.editReply({ content: '❌ No players found in the selected team voice channels.', ephemeral: true });
+      return interaction.editReply({ content: 'No players found in the selected team voice channels.', ephemeral: true });
     }
 
     const maps = getRandomMaps(3);
@@ -95,7 +95,7 @@ module.exports = {
     };
 
     const embed = new EmbedBuilder()
-      .setTitle('🗳️ Allstars Map Voting')
+      .setTitle('Allstars Map Voting')
       .setDescription(getEmbedDescription())
       .setColor(0x3498db);
 
@@ -108,7 +108,7 @@ module.exports = {
 
     collector.on('collect', async i => {
       if (!allowedUserIds.has(i.user.id)) {
-        return i.reply({ content: '❌ You are not allowed to vote in this match.', ephemeral: true });
+        return i.reply({ content: 'You are not allowed to vote in this match.', ephemeral: true });
       }
 
       const map = i.values[0];
@@ -135,7 +135,7 @@ module.exports = {
       }
 
       const resultEmbed = new EmbedBuilder()
-        .setTitle('🗳️ Voting Closed')
+        .setTitle('Voting Closed')
         .setDescription(`Result: **${winner}** (${maxVotes} votes)\n\n**Final Breakdown:**\n${getEmbedDescription().split('\n\n')[1]}`)
         .setColor(maxVotes > 0 ? 0x2ecc71 : 0xe74c3c);
 

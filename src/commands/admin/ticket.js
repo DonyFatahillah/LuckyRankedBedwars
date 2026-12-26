@@ -79,7 +79,7 @@ module.exports = {
       if (durationStr) {
         const durationMs = parseDuration(durationStr);
         if (!durationMs) {
-          return interaction.reply({ content: '❌ Invalid duration. Use formats like `1d`, `2h`, `30m`.', ephemeral: true });
+          return interaction.reply({ content: 'Invalid duration. Use formats like `1d`, `2h`, `30m`.', ephemeral: true });
         }
         expires = Date.now() + durationMs;
       }
@@ -88,7 +88,7 @@ module.exports = {
       saveBans();
 
       return interaction.reply({
-        content: `✅ <@${target.id}> has been banned from opening tickets.` +
+        content: `<@${target.id}> has been banned from opening tickets.` +
                  `${durationStr ? ` Duration: ${durationStr}` : ''}` +
                  ` Reason: ${reason}`,
         ephemeral: false,
@@ -97,13 +97,13 @@ module.exports = {
 
     if (sub === 'unban') {
       if (!ticketBans[target.id]) {
-        return interaction.reply({ content: '❌ This user is not banned.', ephemeral: true });
+        return interaction.reply({ content: 'This user is not banned.', ephemeral: true });
       }
 
       delete ticketBans[target.id];
       saveBans();
 
-      return interaction.reply({ content: `✅ <@${target.id}> has been unbanned from opening tickets.`, ephemeral: false });
+      return interaction.reply({ content: `<@${target.id}> has been unbanned from opening tickets.`, ephemeral: false });
     }
   },
 

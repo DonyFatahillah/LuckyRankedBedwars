@@ -22,13 +22,13 @@ module.exports = {
       fs.writeFileSync(CLAIMED_PATH, JSON.stringify({}, null, 2));
       
       return interaction.reply({ 
-        content: '✅ Successfully reset all ELO claims.', 
+        content: 'Successfully reset all ELO claims.',
         ephemeral: true 
       });
     } catch (error) {
       console.error('[reseteloclaim] Error:', error);
       return interaction.reply({ 
-        content: '❌ Failed to reset ELO claims.', 
+        content: 'Failed to reset ELO claims.',
         ephemeral: true 
       });
     }

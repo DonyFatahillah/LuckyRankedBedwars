@@ -23,14 +23,14 @@ module.exports = {
     const amount = interaction.options.getInteger('amount');
 
     if (!member) {
-      return interaction.reply({ content: '❌ Failed to find that member.', ephemeral: true });
+      return interaction.reply({ content: 'Failed to find that member.', ephemeral: true });
     }
 
     const player = await Player.load(member);
     await player.setBedsbroken(amount);
 
     return interaction.reply({
-      content: `✅ Set **${member.displayName}**'s bedsbroken to \`${amount}\``,
+      content: `Set **${member.displayName}**'s bedsbroken to \`${amount}\``,
       ephemeral: true
     });
   }

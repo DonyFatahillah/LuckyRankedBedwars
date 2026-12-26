@@ -41,20 +41,20 @@ module.exports = {
 
     const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
     if (!member) {
-      return interaction.reply({ content: '❌ Failed to fetch your member data.', ephemeral: true });
+      return interaction.reply({ content: 'Failed to fetch your member data.', ephemeral: true });
     }
 
     const player = await Player.load(member);
 
     if (!player.recentlyPlayed.includes(gameId)) {
       return interaction.reply({
-        content: `❌ You have not played a game with ID \`${gameId}\` recently.`,
+        content: `You have not played a game with ID \`${gameId}\` recently.`,
         ephemeral: true
       });
     }
 
     const embed = new EmbedBuilder()
-      .setTitle('🛑 Void Request Submitted')
+      .setTitle('Void Request Submitted')
       .setColor('#FFA500')
       .addFields(
         { name: 'Player', value: `<@${interaction.user.id}>`, inline: true },
@@ -68,7 +68,7 @@ module.exports = {
     if (staffChannel) await staffChannel.send({ embeds: [embed] });
 
     await interaction.reply({
-      content: `✅ Your void request for game \`${gameId}\` has been submitted to staff.`,
+      content: `Your void request for game \`${gameId}\` has been submitted to staff.`,
       ephemeral: false
     });
   }

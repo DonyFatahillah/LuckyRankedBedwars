@@ -41,7 +41,7 @@ module.exports = {
       : actor;
 
     if (!member) {
-      return interaction.reply({ content: '❌ Unable to find that member.', ephemeral: true });
+      return interaction.reply({ content: 'Unable to find that member.', ephemeral: true });
     }
 
     // 🔐 Permission check
@@ -55,25 +55,25 @@ module.exports = {
       hasRole(ROLE3);
 
     if (!targetUser && !isAllowed) {
-      return interaction.reply({ content: '❌ You do not have permission to toggle prefix.', ephemeral: true });
+      return interaction.reply({ content: 'You do not have permission to toggle prefix.', ephemeral: true });
     }
 
     if (targetUser && actor.id !== targetUser.id && !isAdmin) {
-      return interaction.reply({ content: '❌ Only admins can change other users’ prefix.', ephemeral: true });
+      return interaction.reply({ content: 'Only admins can change other users’ prefix.', ephemeral: true });
     }
 
     const player = await Player.load(member);
 
     if (mode === 'disable') {
       await player.setPrefixEnabled(false);
-      return interaction.reply({ content: `✅ Prefix disabled for <@${member.id}>.`, ephemeral: true });
+      return interaction.reply({ content: `Prefix disabled for <@${member.id}>.`, ephemeral: true });
     }
 
     if (mode === 'enable') {
       await player.setPrefixEnabled(true);
-      return interaction.reply({ content: `✅ Prefix enabled for <@${member.id}>.`, ephemeral: true });
+      return interaction.reply({ content: `Prefix enabled for <@${member.id}>.`, ephemeral: true });
     }
 
-    return interaction.reply({ content: '❌ Invalid mode.', ephemeral: true });
+    return interaction.reply({ content: 'Invalid mode.', ephemeral: true });
   }
 };

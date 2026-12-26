@@ -98,7 +98,7 @@ module.exports = {
       const embed = new EmbedBuilder()
         .setTitle(`Season ${seasonName} Archive & Reset Complete`)
         .addFields(
-          { name: '🏆 Top 16 ELO', value: top16Value },
+          { name: 'Top 16 ELO', value: top16Value },
         )
         .setColor(0x800080);
 
@@ -106,7 +106,7 @@ module.exports = {
         embed.setImage(chartUrl);
       }
 
-      await interaction.editReply({ content: '✅ Season ended successfully.', embeds: [embed] });
+      await interaction.editReply({ content: 'Season ended successfully.', embeds: [embed] });
 
       // 6. Final Reset (Perform ONLY after reporting to ensure data integrity)
       await PlayerModel.updateMany({}, { $set: { elo: 0, wins: 0, losses: 0, winstreak: 0, mvps: 0, double_mvps: 0, bedsBroken: 0, double_bedsbroken: 0 } });
@@ -138,7 +138,7 @@ module.exports = {
       console.log(`[endseason] Season ${seasonName} reset successfully.`);
     } catch (err) {
       console.error(err);
-      await interaction.editReply({ content: '❌ Failed to archive and reset season.' });
+      await interaction.editReply({ content: 'Failed to archive and reset season.' });
     }
   }
 };

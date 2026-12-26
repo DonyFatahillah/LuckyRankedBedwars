@@ -46,11 +46,11 @@ module.exports = {
       const raw = fs.readFileSync(matchLogPath);
       matchLogs = JSON.parse(raw);
     } catch (err) {
-      return interaction.editReply({ content: '❌ Could not read match logs.' });
+      return interaction.editReply({ content: 'Could not read match logs.' });
     }
 
     if (!matchLogs[gameId]) {
-      return interaction.editReply({ content: `❌ Match #${gameId} not found in logs.` });
+      return interaction.editReply({ content: `Match #${gameId} not found in logs.` });
     }
 
     matchLogs[gameId].status = 'invalid';
@@ -75,7 +75,7 @@ module.exports = {
 
       const textChannel = await interaction.guild.channels.fetch(match.textChannelId).catch(() => null);
       if (textChannel) {
-        await textChannel.send(`⚠️ Match #${gameId} has been **invalidated** by staff.\nReason: ${reason}`).catch(() => {});
+        await textChannel.send(`Match #${gameId} has been **invalidated** by staff.\nReason: ${reason}`).catch(() => {});
       }
     }
 
@@ -90,7 +90,7 @@ module.exports = {
     }
 
     await interaction.editReply({
-      content: `✅ Match #${gameId} marked as invalid.\nReason: ${reason}`,
+      content: `Match #${gameId} marked as invalid.\nReason: ${reason}`,
     });
   }
 };

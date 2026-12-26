@@ -10,7 +10,7 @@ const ELO_PATH = path.join(__dirname, '../../data/elo.json');
 async function migrate() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { dbName: 'PlayerStats' });
-    console.log('🚀 Connected to MongoDB');
+    console.log('Connected to MongoDB');
 
     let playerStats = {};
     if (fs.existsSync(STATS_PATH)) {
@@ -27,7 +27,7 @@ async function migrate() {
       ...Object.keys(eloData),
     ]);
 
-    console.log(`📊 Found ${allUserIds.size} users to migrate.`);
+    console.log(`Found ${allUserIds.size} users to migrate.`);
 
     for (const userId of allUserIds) {
       const stats = playerStats[userId] || {};
@@ -51,13 +51,13 @@ async function migrate() {
         },
         { upsert: true, new: true }
       );
-      console.log(`✅ Migrated user: ${userId}`);
+      console.log(`Migrated user: ${userId}`);
     }
 
-    console.log('🎉 Migration to MongoDB completed successfully!');
+    console.log('Migration to MongoDB completed successfully!');
     process.exit(0);
   } catch (err) {
-    console.error('❌ Migration failed:', err);
+    console.error('Migration failed:', err);
     process.exit(1);
   }
 }

@@ -35,10 +35,10 @@ module.exports = {
         console.error('[ResetAllData] Redis clear failed:', redisErr);
       }
 
-      await interaction.editReply('✅ Successfully wiped all data from MongoDB and Redis.');
+      await interaction.editReply('Successfully wiped all data from MongoDB and Redis.');
     } catch (err) {
       console.error('[ResetAllData] Error:', err);
-      await interaction.editReply('❌ Failed to wipe data from MongoDB. Check logs.');
+      await interaction.editReply('Failed to wipe data from MongoDB. Check logs.');
     }
   }
 };

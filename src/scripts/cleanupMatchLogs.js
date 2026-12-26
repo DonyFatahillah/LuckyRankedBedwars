@@ -12,13 +12,13 @@ function cleanMatchLogs() {
   try {
     data = JSON.parse(raw);
   } catch (err) {
-    console.error('❌ [StartupCleanup] Failed to parse matchLogs.json:', err);
+    console.error('[StartupCleanup] Failed to parse matchLogs.json:', err);
     return;
   }
 
   // Already object-style — nothing to do
   if (!Array.isArray(data)) {
-    console.log('✅ [StartupCleanup] matchLogs.json is already clean.');
+    console.log('[StartupCleanup] matchLogs.json is already clean.');
     return;
   }
 
@@ -31,7 +31,7 @@ function cleanMatchLogs() {
   }
 
   fs.writeFileSync(LOG_FILE, JSON.stringify(cleaned, null, 2));
-  console.log(`✅ [StartupCleanup] Cleaned matchLogs.json — kept ${Object.keys(cleaned).length} matches.`);
+  console.log(`[StartupCleanup] Cleaned matchLogs.json — kept ${Object.keys(cleaned).length} matches.`);
 }
 
 module.exports = cleanMatchLogs;

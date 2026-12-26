@@ -30,16 +30,16 @@ async function handlePicking(interaction) {
   const game = await ActiveGame.load(gameId);
 
   if (!game || !game.pickingPhase) {
-    return interaction.reply({ content: "❌ This picking phase is no longer active.", flags: [64] });
+    return interaction.reply({ content: "This picking phase is no longer active.", flags: [64] });
   }
 
   if (game.pickingTurn !== user.id) {
-    return interaction.reply({ content: "❌ It is not your turn to pick!", flags: [64] });
+    return interaction.reply({ content: "It is not your turn to pick!", flags: [64] });
   }
 
   const pickedUserId = interaction.values[0];
   if (!game.unpickedPlayers.includes(pickedUserId)) {
-    return interaction.reply({ content: "❌ That player is no longer available.", flags: [64] });
+    return interaction.reply({ content: "That player is no longer available.", flags: [64] });
   }
 
   // Defer update here to give us more time for the logic and message building
@@ -89,7 +89,7 @@ async function handlePicking(interaction) {
     const row = new ActionRowBuilder().addComponents(selectMenu);
 
     const pickingEmbed = {
-      title: "🎮 Picking Phase",
+      title: "Picking Phase",
       description: `Captain <@${user.id}> picked <@${pickedUserId}>!\n\nIt is now Captain <@${game.pickingTurn}>'s turn to pick.`,
       fields: [
         { name: "Pool", value: game.unpickedPlayers.map(id => `<@${id}>`).join('\n') || "None", inline: true },
@@ -118,9 +118,9 @@ async function handlePicking(interaction) {
     game.pickingTurn = null;
     await game.save();
 
-    let finishContent = `✅ Picking finished!`;
+    let finishContent = `Picking finished!`;
     if (autoPickedUserId) {
-      finishContent = `✅ Captain <@${user.id}> picked <@${pickedUserId}>. The last player <@${autoPickedUserId}> was automatically added to the other team.`;
+      finishContent = `Captain <@${user.id}> picked <@${pickedUserId}>. The last player <@${autoPickedUserId}> was automatically added to the other team.`;
     }
 
     if (game.isArenaPicking) {

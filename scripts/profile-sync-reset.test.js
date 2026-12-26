@@ -201,7 +201,7 @@ test('statsresetall resets every current gameplay field and preserves account me
   assert.deepEqual(h.calls.deleted.sort(), ['elo:1', 'elo:2', 'player.cache:1', 'player.cache:2']);
   assert.equal(h.calls.publish.length, 2);
   assert.equal(h.calls.sync.length, 1);
-  assert.match(h.calls.replies.at(-1), /✅.*normal and doubles/);
+  assert.match(h.calls.replies.at(-1), /^All normal and doubles statistics have been reset to 0/);
   assert.ok(h.calls.scans.every(args => ['elo:*', 'player.cache:*'].includes(args[1])));
 });
 

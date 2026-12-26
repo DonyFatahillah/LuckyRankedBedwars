@@ -10,10 +10,10 @@ const ELO_PATH = path.join(__dirname, '../../data/elo.json');
 async function cacheMongoToLocal() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { dbName: 'PlayerStats' });
-    console.log('🚀 Connected to MongoDB');
+    console.log('Connected to MongoDB');
 
     const players = await PlayerModel.find({});
-    console.log(`📊 Found ${players.length} players in MongoDB.`);
+    console.log(`Found ${players.length} players in MongoDB.`);
 
     const playerStats = {};
     const eloData = {};
@@ -37,10 +37,10 @@ async function cacheMongoToLocal() {
     fs.writeFileSync(STATS_PATH, JSON.stringify(playerStats, null, 2));
     fs.writeFileSync(ELO_PATH, JSON.stringify(eloData, null, 2));
 
-    console.log('🎉 Successfully cached data from MongoDB to local files.');
+    console.log('Successfully cached data from MongoDB to local files.');
     process.exit(0);
   } catch (err) {
-    console.error('❌ Caching failed:', err);
+    console.error('Caching failed:', err);
     process.exit(1);
   }
 }

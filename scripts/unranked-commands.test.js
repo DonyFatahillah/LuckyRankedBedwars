@@ -96,7 +96,7 @@ for (const queueType of ['2v2_UR_SIDE', '2v2_UR_CROSS']) {
           assert.equal(player.double_elo, 100);
           assert.equal(player.double_mvps, 5);
         }
-        assert.match(calls.replies[0].content, /✅/);
+        assert.match(calls.replies[0].content, /Unranked/);
         if (command !== 'confirm') {
           assert.equal(calls.messages.length, 1);
           assert.equal(calls.embeds.length, 3);
@@ -126,7 +126,11 @@ for (const queueType of ['2v2', '2v2_SIDE', '2v2_CROSS']) {
       test(`${command} routes ${queueType} Elo and results only to doubles${fallback ? ' from logs' : ''}`, async () => {
         const { calls, players, run } = harness(command, queueType, fallback);
         await run();
-        assert.match(calls.replies[0].content, /✅/);
+        assert.match(calls.replies[0].content, {
+          confirm: /^Match #ABC has been scored and closed/,
+          editconfirm: /^Match #ABC confirmation updated/,
+          void: /^Match ABC has been voided/
+        }[command]);
         for (const player of players.values()) {
           assert.equal(player.elo, 500);
           assert.equal(player.wins, 0);

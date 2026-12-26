@@ -35,7 +35,7 @@ const LUCKYSTAFF = process.env.LUCKYSTAFF_ROLE_ID;
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('claimelo')
-    .setDescription('🎁 Claim your initial ELO based on your role (only once)'),
+    .setDescription('Claim your initial ELO based on your role (only once)'),
 
   async execute(interaction) {
     const member = interaction.member;
@@ -44,13 +44,13 @@ module.exports = {
     const claimed = loadClaimed();
 
     if (claimed[userId]) {
-      return interaction.reply({ content: '❌ You already claimed your ELO.', ephemeral: true });
+      return interaction.reply({ content: 'You already claimed your ELO.', ephemeral: true });
     }
 
     const player = await Player.load(member);
 
     if (player.elo !== 0) {
-      return interaction.reply({ content: `❌ You can only claim if your ELO is **0** (Current: **${player.elo}**).`, ephemeral: true });
+      return interaction.reply({ content: `You can only claim if your ELO is **0** (Current: **${player.elo}**).`, ephemeral: true });
     }
 
     const roles = member.roles.cache;
@@ -65,7 +65,7 @@ module.exports = {
 
     if (claimAmount === 0) {
       return interaction.reply({
-        content: '❌ You do not have any roles eligible to claim ELO.',
+        content: 'You do not have any roles eligible to claim ELO.',
         ephemeral: true
       });
     }
@@ -79,7 +79,7 @@ module.exports = {
     saveClaimed(claimed);
 
     return interaction.reply({
-      content: `✅ You have claimed **${claimAmount} ELO**!`,
+      content: `You have claimed **${claimAmount} ELO**!`,
       ephemeral: true
     });
   }

@@ -36,7 +36,7 @@ function addDoubleBedBreakField() {
 
     if (modified) {
       fs.writeFileSync(statsPath, JSON.stringify(stats, null, 2));
-      console.log(`[Migration] ✅ Added "double_bedsbroken: 0" to old entries in ${path.basename(statsPath)}.`);
+      console.log(`[Migration] Added "double_bedsbroken: 0" to old entries in ${path.basename(statsPath)}.`);
     } else {
       console.log(`[Migration] No changes needed in ${path.basename(statsPath)}. All entries already have "double_bedsbroken".`);
     }

@@ -7,7 +7,7 @@ module.exports = {
 
   async execute(interaction) {
     const embed = new EmbedBuilder()
-      .setTitle('📊 Rating Info')
+      .setTitle('Rating Info')
       .setColor(0xff0055)
       .setFooter({ text: 'Lucky Ranked Bedwars' });
 

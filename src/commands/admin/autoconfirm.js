@@ -10,7 +10,7 @@ module.exports = {
   async execute(interaction) {
     const newState = toggleAutoConfirm();
     await interaction.reply({
-      content: `✅ Auto-confirm is now **${newState ? 'enabled' : 'disabled'}**.`,
+      content: `Auto-confirm is now **${newState ? 'enabled' : 'disabled'}**.`,
       ephemeral: true,
     });
   },

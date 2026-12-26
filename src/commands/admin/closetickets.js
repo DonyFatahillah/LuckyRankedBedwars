@@ -26,7 +26,7 @@ module.exports = {
     // ✅ Validate this is a ticket channel
     if (!VALID_TICKET_PREFIXES.some(prefix => channel.name.startsWith(prefix))) {
       return interaction.editReply({
-        content: '❌ This is not a valid ticket channel.',
+        content: 'This is not a valid ticket channel.',
         ephemeral: true,
       });
     }
@@ -39,7 +39,7 @@ module.exports = {
     const userId = userPermission?.id;
     if (!userId) {
       return interaction.editReply({
-        content: '❌ Could not find the ticket owner.',
+        content: 'Could not find the ticket owner.',
         ephemeral: true,
       });
     }
@@ -64,14 +64,14 @@ module.exports = {
     });
 
     // ✅ Send confirmation in the channel
-    await channel.send(`🔒 Ticket closed by <@${interaction.user.id}>.`);
+    await channel.send(`Ticket closed by <@${interaction.user.id}>.`);
 
     // ✅ Log to public logs
     try {
       const ticketLogs = await interaction.guild.channels.fetch(TICKET_LOGS_CHANNEL_ID);
       if (ticketLogs?.send) {
         await ticketLogs.send({
-          content: `✅ <@${userId}>, your ticket <#${channel.id}> has been closed by <@${interaction.user.id}>.`,
+          content: `<@${userId}>, your ticket <#${channel.id}> has been closed by <@${interaction.user.id}>.`,
         });
       }
     } catch (err) {
@@ -83,7 +83,7 @@ module.exports = {
       const staffLogs = await interaction.guild.channels.fetch(TICKET_STAFF_LOGS_ID);
       if (staffLogs?.send) {
         await staffLogs.send({
-          content: `📪 Ticket <#${channel.id}> (${channel.name}) closed by <@${interaction.user.id}>.`,
+          content: `Ticket <#${channel.id}> (${channel.name}) closed by <@${interaction.user.id}>.`,
         });
       }
     } catch (err) {
@@ -92,7 +92,7 @@ module.exports = {
 
     // ✅ Respond to the staff member
     await interaction.editReply({
-      content: `✅ Ticket closed, archived, and renamed to \`${newName}\`.`,
+      content: `Ticket closed, archived, and renamed to \`${newName}\`.`,
       ephemeral: true,
     });
   },

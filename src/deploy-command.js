@@ -10,7 +10,7 @@ const CLIENT_ID = process.env.CLIENT_ID;
 
 console.log("Client ID:", CLIENT_ID);
 console.log("Guild ID:", GUILD_ID);
-console.log("Bot Token:", DISCORD_TOKEN ? "✅ Token ditemukan" : "❌ Token tidak ditemukan");
+console.log("Bot Token:", DISCORD_TOKEN ? "Token ditemukan" : "Token tidak ditemukan");
 
 function getAllFiles(dir) {
     const files = fs.readdirSync(dir, { withFileTypes: true });
@@ -50,15 +50,15 @@ const rest = new REST({ version: '10' }).setToken(DISCORD_TOKEN);
 
 (async () => {
     try {
-        console.log(`🔄 Refreshing ${commands.length} application commands (slash + context menus)...`);
+        console.log(`Refreshing ${commands.length} application commands (slash + context menus)...`);
 
         await rest.put(
             Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID),
             { body: commands }
         );
 
-        console.log("✅ Successfully updated application commands.");
+        console.log("Successfully updated application commands.");
     } catch (error) {
-        console.error("❌ Failed to update commands:", error);
+        console.error("Failed to update commands:", error);
     }
 })();

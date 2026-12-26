@@ -3,7 +3,7 @@ const Player = require('../models/Player');
 const { isAllRankQueue } = require('../config/eloQueues');
 const { getMatchStats, formatScoreStats } = require('./scoreStats');
 const { getRankByElo } = require('./EloRank');
-const { getLogs, updateMatchStatus, editLogEmbed } = require('./matchLogger');
+const { getLogs, updateMatchStatus, editLogEmbed, confirmedSubmissionText } = require('./matchLogger');
 const { isUnrankedMatch, cleanupUnrankedMatch } = require('./unrankedMatch');
 require('dotenv').config();
 
@@ -160,7 +160,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
         username: player.username,
         nickname: player.username,
         name: player.username,
-        result: isWinner ? '🏆 Win' : '❌ Loss',
+        result: isWinner ? 'Win' : 'Loss',
         oldElo,
         newElo: isDoubles ? player.double_elo : player.elo,
         ...matchStats
@@ -188,12 +188,12 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
         .map(formatPlayerLine).join('\n\n');
 
       const embedData = {
-          title: `📊 Game #${gameId} — ${isUnranked ? 'Unranked Results (no ranked stats changed)' : 'ELO Summary'}`,
+          title: `Game #${gameId} — ${isUnranked ? 'Unranked Results (no ranked stats changed)' : 'ELO Summary'}`,
           description: [
-            `⭐ **MVP:** **${mvpUsernames.length > 0 ? mvpUsernames.join(', ') : (Array.isArray(topKiller) ? topKiller.join(', ') : topKiller)}**`,
-            `🔨 **Winning Bedbreaker:** **${winBedUsername}**`,
-            loseBedUsername && loseBedUsername !== 'null' ? `🔨 **Losing Bedbreaker:** **${loseBedUsername}**` : null,
-            `🏅 **Winner:** **${winnerTeam.toUpperCase()}**`,
+            `**MVP:** **${mvpUsernames.length > 0 ? mvpUsernames.join(', ') : (Array.isArray(topKiller) ? topKiller.join(', ') : topKiller)}**`,
+            `**Winning Bedbreaker:** **${winBedUsername}**`,
+            loseBedUsername && loseBedUsername !== 'null' ? `**Losing Bedbreaker:** **${loseBedUsername}**` : null,
+            `**Winner:** **${winnerTeam.toUpperCase()}**`,
             ``,
             `__**Winning Team:**__\n${winnerLines}`,
             ``,
@@ -267,7 +267,7 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
     console.error(`[autoConfirmMatch] Failed to delete/update match: ${err.stack}`);
   }
 
-  const logs = getLogs();
+  const logs = await getLogs();
   const logEntry = logs[gameId];
   const confirmedBy = '[AUTO-CONFIRM]';
   const finalMvpStr = mvpUsernames.length > 0 ? mvpUsernames.join(', ') : (Array.isArray(topKiller) ? topKiller.join(', ') : topKiller);
@@ -292,14 +292,11 @@ module.exports = async function autoConfirmMatch(client, guild, gameId, options)
       const msg = await guild.channels.fetch(STAFF_CHANNEL_ID)
         .then(ch => ch.messages.fetch(logEntry.messageId));
       if (msg?.content) {
-        const updated = msg.content.replace(
-          /📝 \*\*Status:\*\* .*/i,
-          `📝 **Status:** Confirmed\nConfirmed by ${confirmedBy}`
-        );
+        const updated = confirmedSubmissionText(msg.content, confirmedBy);
         await msg.edit({ content: updated });
       }
     } catch {}
   }
 
-  console.log(`[autoConfirmMatch] ✅ Game ${gameId} auto-confirmed successfully`);
+  console.log(`[autoConfirmMatch] Game ${gameId} auto-confirmed successfully`);
 };

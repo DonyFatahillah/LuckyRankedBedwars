@@ -67,7 +67,7 @@ module.exports = {
 
     if (!logEntry) {
       return interaction.editReply({
-        content: `❌ Match #${gameId} does not exist in match logs.`,
+        content: `Match #${gameId} does not exist in match logs.`,
       });
     }
 
@@ -127,19 +127,19 @@ module.exports = {
     if (scoringChannel) {
       const winnerLines = results.filter(p => p.isWinner).map(p => {
         const change = p.newElo - p.oldElo;
-        return `🏆 **${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (${change >= 0 ? '+' : ''}${change})`;
+        return `**${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (${change >= 0 ? '+' : ''}${change})`;
       }).join('\n');
 
       const loserLines = results.filter(p => !p.isWinner).map(p => {
         const change = p.newElo - p.oldElo;
-        return `❌ **${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (${change >= 0 ? '+' : ''}${change})`;
+        return `**${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (${change >= 0 ? '+' : ''}${change})`;
       }).join('\n');
 
       const description = [
-        `⭐ **MVP:** ${mvp}`,
-        `🔨 **Winning Bedbreaker:** ${winBedbreaker}`,
-        loseBedbreaker ? `🔨 **Losing Bedbreaker:** ${loseBedbreaker}` : null,
-        `🏅 **Winner:** ${winningTeam.toUpperCase()}`,
+        `**MVP:** ${mvp}`,
+        `**Winning Bedbreaker:** ${winBedbreaker}`,
+        loseBedbreaker ? `**Losing Bedbreaker:** ${loseBedbreaker}` : null,
+        `**Winner:** ${winningTeam.toUpperCase()}`,
         ``,
         `__**Winning Team:**__\n${winnerLines}`,
         `__**Losing Team:**__\n${loserLines}`
@@ -148,7 +148,7 @@ module.exports = {
       await scoringChannel.send({
         embeds: [
           new EmbedBuilder()
-            .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'} (Edited)`)
+            .setTitle(`Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'} (Edited)`)
             .setDescription(description)
             .setColor(0x3498db)
             .setTimestamp()
@@ -170,7 +170,7 @@ module.exports = {
     }
 
     return interaction.editReply({
-      content: `✅ Match #${gameId} confirmation updated${isUnranked ? ' (Unranked — no ranked stats changed)' : ' with correct ELO summary'}.`,
+      content: `Match #${gameId} confirmation updated${isUnranked ? ' (Unranked — no ranked stats changed)' : ' with correct ELO summary'}.`,
     });
   },
 

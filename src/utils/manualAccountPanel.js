@@ -11,7 +11,7 @@ const MODAL_ID = 'manual-account:submit';
 function panelPayload() {
   return {
     embeds: [new EmbedBuilder()
-      .setTitle('🛠️ Manual account registration / repair')
+      .setTitle('Manual account registration / repair')
       .setColor(0x5865F2)
       .setDescription([
         'Administrators can register a member or repair their Minecraft account link when normal linking is unavailable.',
@@ -75,17 +75,17 @@ async function handleManualAccountInteraction(interaction) {
   try {
     if (!interaction.inGuild() || interaction.channelId !== CHANNEL_ID ||
         !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return await interaction.reply({ content: '❌ Only server administrators can use this panel in the account-registration channel.', flags: [64] });
+      return await interaction.reply({ content: 'Only server administrators can use this panel in the account-registration channel.', flags: [64] });
     }
     // Re-fetch permissions for both clicks and submissions, including modals
     // opened before an administrator lost their permissions.
     const admin = await interaction.guild.members.fetch({ user: interaction.user.id, force: true });
     if (!admin.permissions.has(PermissionFlagsBits.Administrator)) {
-      return await interaction.reply({ content: '❌ Administrator permission is required.', flags: [64] });
+      return await interaction.reply({ content: 'Administrator permission is required.', flags: [64] });
     }
     if (open) {
       if (interaction.message.author.id !== interaction.client.user.id) {
-        return await interaction.reply({ content: '❌ Use the panel posted by this bot.', flags: [64] });
+        return await interaction.reply({ content: 'Use the panel posted by this bot.', flags: [64] });
       }
       return await interaction.showModal(accountModal());
     }
@@ -99,7 +99,7 @@ async function handleManualAccountInteraction(interaction) {
     await auditRegistration(interaction, result);
     return await interaction.editReply({
       content: [
-        `✅ Account saved for Discord ID **${result.data.userId}**.`,
+        `Account saved for Discord ID **${result.data.userId}**.`,
         `**Minecraft username:** \`${result.data.ingameUsername}\``,
         `**Minecraft UUID:** \`${result.data.minecraftUuid}\``,
         'Existing statistics and account settings were preserved. New accounts start at 0 Elo.',
@@ -112,8 +112,8 @@ async function handleManualAccountInteraction(interaction) {
   } catch (err) {
     console.error('[ManualAccount] Interaction failed:', err);
     const content = err instanceof AccountRegistrationError
-      ? `❌ ${err.message}`
-      : '❌ Could not complete the request. Check the bot logs. If the account was saved, resubmitting safely retries the repair without resetting stats.';
+      ? `${err.message}`
+      : 'Could not complete the request. Check the bot logs. If the account was saved, resubmitting safely retries the repair without resetting stats.';
     const payload = { content, allowedMentions: { parse: [] } };
     try {
       if (interaction.deferred || interaction.replied) await interaction.editReply(payload);
@@ -130,7 +130,7 @@ async function auditRegistration(interaction, result) {
     const channel = await interaction.guild.channels.fetch(process.env.STAFF_CMD_LOGS_CHANNEL_ID);
     if (!channel?.isTextBased()) return;
     await channel.send({
-      embeds: [new EmbedBuilder().setTitle('🛠️ Manual account registration / repair')
+      embeds: [new EmbedBuilder().setTitle('Manual account registration / repair')
         .setColor(0x5865F2).setTimestamp().addFields(
           { name: 'Administrator ID', value: interaction.user.id },
           { name: 'Member ID', value: result.data.userId },

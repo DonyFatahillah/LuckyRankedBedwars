@@ -14,7 +14,7 @@ async function logStaffCommand(interaction) {
   const user = interaction.user;
 
   const embed = new EmbedBuilder()
-    .setTitle('🛠️ Staff Command Executed')
+    .setTitle('Staff Command Executed')
     .setDescription(`**/${interaction.commandName}**`)
     .addFields(
       { name: 'User', value: `<@${user.id}> (${user.tag})`, inline: true },

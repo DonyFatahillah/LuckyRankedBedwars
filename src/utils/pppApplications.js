@@ -70,7 +70,7 @@ function legacyVoteEmbed(message, votes) {
   const no = choices.filter(vote => vote === 'no').length;
   const embed = EmbedBuilder.from(message.embeds[0]);
   return embed.setFields(...embed.data.fields.map(field => field.name === 'Votes'
-    ? { ...field, value: `✅ **${yes}** in favor  •  ❌ **${no}** against` }
+    ? { ...field, value: `**${yes}** in favor  •  **${no}** against` }
     : field));
 }
 
@@ -99,12 +99,12 @@ async function previousBallotIsGone(guild, previous) {
 
 async function submitPppApplication(interaction) {
   if (!interaction.inGuild()) {
-    return interaction.reply({ content: '❌ Use this command in the server.', flags: [64] });
+    return interaction.reply({ content: 'Use this command in the server.', flags: [64] });
   }
   await interaction.deferReply({ flags: [64] });
   try {
     if (Object.values(ROLE_KEYS).some(key => !process.env[key])) {
-      return await interaction.editReply('❌ PPP roles are not configured. Please contact an administrator.');
+      return await interaction.editReply('PPP roles are not configured. Please contact an administrator.');
     }
     const current = highestTier(interaction.member);
     if (current === 'PREMIUM') return await interaction.editReply('You already have Premium, the highest PPP rank. It is assigned by administrators only.');
@@ -112,7 +112,7 @@ async function submitPppApplication(interaction) {
     const target = current === 'PUP' ? 'PUG' : current === 'PIT' ? 'PUP' : 'PIT';
     const player = await PlayerModel.findOne({ userId: interaction.user.id }).lean();
     if (!player?.ingameUsername) {
-      return await interaction.editReply('❌ Link your Minecraft account before applying for PPP.');
+      return await interaction.editReply('Link your Minecraft account before applying for PPP.');
     }
     const stats = rankedStats(player);
     if (Object.entries(REQUIREMENTS[target]).some(([stat, minimum]) => stats[stat] < minimum)) {
@@ -122,13 +122,13 @@ async function submitPppApplication(interaction) {
     }
 
     const channelId = process.env.PPP_VOTE_LOG_CHANNEL_ID;
-    if (!channelId) return await interaction.editReply('❌ The PPP voting channel is not configured. Please contact an administrator.');
+    if (!channelId) return await interaction.editReply('The PPP voting channel is not configured. Please contact an administrator.');
     const channel = await interaction.guild.channels.fetch(channelId);
     if (!channel?.isTextBased() || typeof channel.send !== 'function') {
-      return await interaction.editReply('❌ The PPP voting channel is unavailable. Please contact an administrator.');
+      return await interaction.editReply('The PPP voting channel is unavailable. Please contact an administrator.');
     }
     if (!channel.permissionsFor(interaction.client.user.id)?.has(BALLOT_PERMISSIONS)) {
-      return await interaction.editReply('❌ The bot needs Read Message History, Add Reactions, Manage Messages, and Attach Files in the PPP voting channel.');
+      return await interaction.editReply('The bot needs Read Message History, Add Reactions, Manage Messages, and Attach Files in the PPP voting channel.');
     }
     const applicantId = interaction.user.id;
     const key = `${interaction.guild.id}:${applicantId}:${target}`;
@@ -159,11 +159,11 @@ async function submitPppApplication(interaction) {
         }
         throw err;
       }
-      return await interaction.editReply(`✅ Your application for **${target}** was posted: ${message.url}`);
+      return await interaction.editReply(`Your application for **${target}** was posted: ${message.url}`);
     });
   } catch (err) {
     console.error('[PPP] Could not post application:', err);
-    return interaction.editReply('❌ Could not submit a PPP application. Check whether it appeared in the voting channel before trying again.');
+    return interaction.editReply('Could not submit a PPP application. Check whether it appeared in the voting channel before trying again.');
   }
 }
 
@@ -219,11 +219,11 @@ async function handlePppVote(interaction) {
   const [, applicantId, target, submissionId, vote] = match;
   try {
     if (!interaction.inGuild() || interaction.message.author.id !== interaction.client.user.id) {
-      return await interaction.reply({ content: '❌ This is not a valid PPP ballot.', flags: [64] });
+      return await interaction.reply({ content: 'This is not a valid PPP ballot.', flags: [64] });
     }
     if (interaction.user.id !== applicantId && !highestTier(interaction.member) &&
         !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      return await interaction.reply({ content: '❌ Only the applicant, PPP members, and server administrators can vote.', flags: [64] });
+      return await interaction.reply({ content: 'Only the applicant, PPP members, and server administrators can vote.', flags: [64] });
     }
     await interaction.deferReply({ flags: [64] });
     const key = `${interaction.guild.id}:${applicantId}:${target}`;
@@ -234,18 +234,18 @@ async function handlePppVote(interaction) {
         { $set: { [`votes.${interaction.user.id}`]: vote, messageId: interaction.message.id } },
         { new: true }
       ).lean();
-      if (!application) return await interaction.editReply('❌ This PPP ballot is no longer available.');
+      if (!application) return await interaction.editReply('This PPP ballot is no longer available.');
       try {
         await interaction.message.edit({ embeds: [legacyVoteEmbed(interaction.message, application.votes)], allowedMentions: { parse: [] } });
       } catch (err) {
         console.error('[PPP] Vote saved but ballot could not be refreshed:', err);
         return await interaction.editReply('⚠️ Your vote is saved, but the public tally could not be refreshed.');
       }
-      return await interaction.editReply(`✅ Your vote was recorded: **${vote === 'yes' ? 'in favor' : 'against'}**.`);
+      return await interaction.editReply(`Your vote was recorded: **${vote === 'yes' ? 'in favor' : 'against'}**.`);
     });
   } catch (err) {
     console.error('[PPP] Could not process vote:', err);
-    const response = { content: '❌ Could not confirm your vote. You can try again; each person has only one vote.' };
+    const response = { content: 'Could not confirm your vote. You can try again; each person has only one vote.' };
     if (interaction.deferred || interaction.replied) await interaction.editReply(response).catch(console.error);
     else await interaction.reply({ ...response, flags: [64] }).catch(console.error);
   }

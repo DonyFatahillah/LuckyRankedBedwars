@@ -446,7 +446,7 @@ class Player {
   getResultSummary(result) {
     const displayName = this.ingameUsername || this.discordUsername;
     return {
-      name: `${result === 'Win' ? '🏆 Win' : '❌ Loss'} - ${displayName}`,
+      name: `${result === 'Win' ? 'Win' : 'Loss'} - ${displayName}`,
       value: `ELO: \`${this.elo}\` ➝ \`${this.elo}\``, 
       inline: true,
     };

@@ -16,7 +16,7 @@ async function startMapVoting(guild, channel, game) {
     const mapMode = String(game.queueType || '').startsWith('2v2') ? '2v2' : undefined;
     const maps = mapPicker.getRandomMaps(3, mapMode);
     if (maps.length === 0) {
-      await channel.send('⚠️ No doubles maps configured. Add arena names under `maps_2v2` in `data/mapList.yaml`, reload the bot, then restart this match. No match was sent to Minecraft.');
+      await channel.send('No doubles maps configured. Add arena names under `maps_2v2` in `data/mapList.yaml`, reload the bot, then restart this match. No match was sent to Minecraft.');
       return;
     }
     const mapButtons = maps.map((m, i) => 
@@ -30,7 +30,7 @@ async function startMapVoting(guild, channel, game) {
 
     const buildVoteEmbed = (currentVoters) => {
       return {
-        title: "🗺️ Map Selection",
+        title: "Map Selection",
         description: "Teams are finalized! Now, everyone vote for the map you want to play.\nYou have 20 seconds.",
         fields: [
           { name: "Team 1", value: game.teamA.map(id => game.captainIds && game.captainIds[0] === id ? `<@${id}> (Captain)` : `<@${id}>`).join('\n'), inline: true },
@@ -137,16 +137,16 @@ async function finalizeMatch(guild, channel, game) {
     });
     await Promise.all(moveTasks);
 
-    const waitingRoom = guild.channels.cache.find(c => c.parentId === game.categoryId && (c.name.startsWith('🕒 Waiting Room') || c.name.includes('Waiting Room')));
+    const waitingRoom = guild.channels.cache.find(c => c.parentId === game.categoryId && c.name.includes('Waiting Room'));
     if (waitingRoom) await waitingRoom.delete().catch(() => {});
 
     const teamMentions = teams.map((team, i) => team.map(m => finalGame.captainIds && finalGame.captainIds[i] === m.id ? `<@${m.id}> (Captain)` : `<@${m.id}>`));
     const finalEmbed = {
       title: `Match #${game.gameId} Ready!`,
       description:
-        `🗺️ **Map:** ${finalGame.map}\n\n` +
-        `👥 **Teams:**\n• **Team 1:** ${teamMentions[0].join(', ')}\n• **Team 2:** ${teamMentions[1].join(', ')}\n\n` +
-        `📜 **Match Rules:**\n• Note: Standard rules apply.\n\n` +
+        `**Map:** ${finalGame.map}\n\n` +
+        `**Teams:**\n• **Team 1:** ${teamMentions[0].join(', ')}\n• **Team 2:** ${teamMentions[1].join(', ')}\n\n` +
+        `**Match Rules:**\n• Note: Standard rules apply.\n\n` +
         `${finalGame.rules?.rulesEmbed || ''}`,
       color: 0x00ff00
     };
@@ -154,9 +154,9 @@ async function finalizeMatch(guild, channel, game) {
     const messages = await channel.messages.fetch({ limit: 10 });
     const lastBotMsg = messages.find(m => m.author.id === guild.client.user.id && m.embeds.length > 0);
     if (lastBotMsg) {
-      await lastBotMsg.edit({ content: `✅ Match #${game.gameId} is starting!`, embeds: [finalEmbed], components: [] });
+      await lastBotMsg.edit({ content: `Match #${game.gameId} is starting!`, embeds: [finalEmbed], components: [] });
     } else {
-      await channel.send({ content: `✅ Match #${game.gameId} is starting!`, embeds: [finalEmbed] });
+      await channel.send({ content: `Match #${game.gameId} is starting!`, embeds: [finalEmbed] });
     }
 
     await logMatch(finalGame.gameId, finalGame.teamA, finalGame.teamB, {
@@ -194,7 +194,7 @@ async function finalizeMatch(guild, channel, game) {
 
   } catch (err) {
     console.error(`[MatchFinalizer] Failed to finalize match:`, err);
-    await channel.send({ content: "❌ Failed to finalize match creation. Please contact staff." });
+    await channel.send({ content: "Failed to finalize match creation. Please contact staff." });
   }
 }
 

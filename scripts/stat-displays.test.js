@@ -77,7 +77,7 @@ test('profile sends the canvas without a combat embed and keeps MVPs separate fr
     bedsBroken: 4, winstreak: 2, recentlyPlayed: ['ABC', 'DEF']
   });
   assert.equal(reply.embeds, undefined);
-  assert.equal(reply.content, '📜 Profile of **Test**');
+  assert.equal(reply.content, 'Profile of **Test**');
   const at = (x, y) => drawn.find(item => item.x === x && item.y === y)?.value;
   assert.equal(at(1330, 382), '7');
   assert.equal(at(1135, 185), '12');

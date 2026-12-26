@@ -15,7 +15,7 @@ module.exports = {
       ch => ch.name.includes(`${ticketId}-${username.toLowerCase()}`)
     );
     if (existing) {
-      return interaction.reply({ content: `❗ You already have an open ticket: <#${existing.id}>`, ephemeral: true });
+      return interaction.reply({ content: `You already have an open ticket: <#${existing.id}>`, ephemeral: true });
     }
 
     const channel = await interaction.guild.channels.create({
@@ -46,12 +46,12 @@ module.exports = {
     const closeButton = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`ticket:close`)
-        .setLabel('🔒 Close Ticket')
+        .setLabel('Close Ticket')
         .setStyle(ButtonStyle.Danger)
     );
 
     const embed = new EmbedBuilder()
-      .setTitle(`📩 Ticket: ${type.toUpperCase()}`)
+      .setTitle(`Ticket: ${type.toUpperCase()}`)
       .setDescription(`Welcome <@${interaction.user.id}>, please describe your issue below. Staff will assist you shortly.`)
       .setColor(0x2F3136);
 
@@ -61,9 +61,9 @@ module.exports = {
       components: [closeButton]
     });
 
-    await interaction.reply({ content: `✅ Your ticket has been created: ${channel}`, ephemeral: true });
+    await interaction.reply({ content: `Your ticket has been created: ${channel}`, ephemeral: true });
 
     const staffLog = await interaction.guild.channels.fetch(process.env.TICKET_LOGS_STAFF_ID);
-    staffLog.send(`📩 <@${interaction.user.id}> opened a **${type}** ticket ${channel} <@&${process.env.TICKET_STAFF_ROLE_ID}>`);
+    staffLog.send(`<@${interaction.user.id}> opened a **${type}** ticket ${channel} <@&${process.env.TICKET_STAFF_ROLE_ID}>`);
   }
 };

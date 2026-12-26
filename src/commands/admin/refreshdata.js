@@ -19,11 +19,11 @@ module.exports = {
       // so no manual reload is needed for them! They update instantly.
 
       return interaction.editReply({ 
-        content: '✅ Successfully refreshed all local data!\n\n*(Note: `queueRules.yaml` and `partylimit.json` actually always update instantly the moment you save the file! `mapList.yaml` has now been reloaded into memory.)*' 
+        content: 'Successfully refreshed all local data!\n\n*(Note: `queueRules.yaml` and `partylimit.json` actually always update instantly the moment you save the file! `mapList.yaml` has now been reloaded into memory.)*'
       });
     } catch (error) {
       console.error('[RefreshData Error]', error);
-      return interaction.editReply({ content: '❌ An error occurred while refreshing data.' });
+      return interaction.editReply({ content: 'An error occurred while refreshing data.' });
     }
   }
 };

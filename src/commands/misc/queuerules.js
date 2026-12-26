@@ -39,7 +39,7 @@ function buildRulesEmbed(gamemode, rules) {
   ];
 
   return new EmbedBuilder()
-    .setTitle(`📜 Queue Rules – ${gamemode.toUpperCase()}`)
+    .setTitle(`Queue Rules – ${gamemode.toUpperCase()}`)
     .setColor(0x5865F2)
     .setDescription(sections.filter(Boolean).join('\n'));
 }
@@ -61,13 +61,13 @@ module.exports = {
   async execute(interaction) {
     const rules = loadQueueRules();
     if (!rules) {
-      return interaction.reply({ content: '❌ Failed to load queue rules.', ephemeral: true });
+      return interaction.reply({ content: 'Failed to load queue rules.', ephemeral: true });
     }
 
     const mode = interaction.options.getString('mode') || '4v4';
 
     if (!rules[mode]) {
-      return interaction.reply({ content: `❌ No rules found for **${mode}**.`, ephemeral: true });
+      return interaction.reply({ content: `No rules found for **${mode}**.`, ephemeral: true });
     }
 
     const embed = buildRulesEmbed(mode, rules[mode]);

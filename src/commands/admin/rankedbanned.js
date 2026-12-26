@@ -66,12 +66,12 @@ module.exports = {
     const issuedBy = interaction.user;
 
     if (!member) {
-      return interaction.editReply({ content: '❌ Could not fetch that member.' });
+      return interaction.editReply({ content: 'Could not fetch that member.' });
     }
 
     const durationMs = parseDuration(durationStr);
     if (!durationMs) {
-      return interaction.editReply({ content: '❌ Invalid duration. Use formats like `1d`, `2h`, `30m`.' });
+      return interaction.editReply({ content: 'Invalid duration. Use formats like `1d`, `2h`, `30m`.' });
     }
 
     const expiresAt = Date.now() + durationMs;
@@ -99,13 +99,13 @@ module.exports = {
     const logChannel = await interaction.guild.channels.fetch(PUNISHMENT_LOGS_CHANNEL_ID).catch(() => null);
     if (logChannel) {
       const embed = new EmbedBuilder()
-        .setTitle('🚫 Ranked Ban Issued')
+        .setTitle('Ranked Ban Issued')
         .addFields(
-          { name: '👤 User', value: `<@${user.id}> (${user.tag})`, inline: false },
-          { name: '🕒 Duration', value: durationStr, inline: true },
-          { name: '📄 Reason', value: reason, inline: true },
-          { name: '👮‍♂️ Issued by', value: `<@${issuedBy.id}>`, inline: false },
-          { name: '⏰ Expires At', value: `<t:${Math.floor(expiresAt / 1000)}:F>`, inline: false }
+          { name: 'User', value: `<@${user.id}> (${user.tag})`, inline: false },
+          { name: 'Duration', value: durationStr, inline: true },
+          { name: 'Reason', value: reason, inline: true },
+          { name: 'Issued by', value: `<@${issuedBy.id}>`, inline: false },
+          { name: 'Expires At', value: `<t:${Math.floor(expiresAt / 1000)}:F>`, inline: false }
         )
         .setColor(0xff0000)
         .setTimestamp();
@@ -114,7 +114,7 @@ module.exports = {
     }
 
     await interaction.editReply({
-      content: `✅ <@${user.id}> has been **ranked banned** for \`${durationStr}\`.`
+      content: `<@${user.id}> has been **ranked banned** for \`${durationStr}\`.`
     });
   }
 };

@@ -8,7 +8,7 @@ require('dotenv').config();
 const { logStaffCommand } = require('../../utils/staffLogger');
 const { getActiveGames, deleteActiveGame } = require('../../queue/queueManager');
 const Player = require('../../models/Player');
-const { getLogs, updateMatchStatus, editLogEmbed } = require('../../utils/matchLogger');
+const { getLogs, updateMatchStatus, editLogEmbed, confirmedSubmissionText } = require('../../utils/matchLogger');
 const { isAllRankQueue } = require('../../config/eloQueues');
 const { generateScoreImage } = require('../../utils/scoreImage');
 const { isUnrankedMatch, cleanupUnrankedMatch } = require('../../utils/unrankedMatch');
@@ -72,7 +72,7 @@ module.exports = {
   async execute(interaction) {
     if (interaction.channelId !== STAFF_CHANNEL_ID) {
       return interaction.reply({
-        content: `❌ You can only use this command in <#${STAFF_CHANNEL_ID}>.`,
+        content: `You can only use this command in <#${STAFF_CHANNEL_ID}>.`,
         ephemeral: true
       });
     }
@@ -90,7 +90,7 @@ module.exports = {
     const customTeam2 = interaction.options.getString('team2');
 
     if (activeConfirmLocks.has(gameId)) {
-      return interaction.editReply({ content: `⚠️ Match #${gameId} is already being confirmed.` });
+      return interaction.editReply({ content: `Match #${gameId} is already being confirmed.` });
     }
 
     activeConfirmLocks.add(gameId);
@@ -108,7 +108,7 @@ module.exports = {
       if (!match) {
         const logEntry = logs[gameId];
         if (!logEntry || logEntry.status !== 'pending') {
-          return interaction.editReply({ content: `❌ No active or pending game found with ID #${gameId}` });
+          return interaction.editReply({ content: `No active or pending game found with ID #${gameId}` });
         }
         match = {
           gameId: gameId,
@@ -125,7 +125,7 @@ module.exports = {
 
       if (isUnrankedMatch(match)) {
         await cleanupUnrankedMatch(guild, match);
-        return interaction.editReply({ content: `✅ Unranked match #${gameId} finished. No result data saved.` });
+        return interaction.editReply({ content: `Unranked match #${gameId} finished. No result data saved.` });
       }
 
       const scoringChannel = await guild.channels.fetch(SCORING_CHANNEL_ID).catch(() => null);
@@ -205,7 +205,7 @@ module.exports = {
         results.push({
           name: player.username,
           nickname: member.displayName,
-          result: isWinner ? '🏆 Win' : '❌ Loss',
+          result: isWinner ? 'Win' : 'Loss',
           oldElo,
           newElo: isDoubles ? player.double_elo : player.elo
         });
@@ -217,12 +217,12 @@ module.exports = {
         await textChannel.send({
           embeds: [
             new EmbedBuilder()
-              .setTitle(`🏆 Match #${gameId} Result`)
+              .setTitle(`Match #${gameId} Result`)
               .setDescription([
                 `**${winningTeam === 'team1' ? 'Team 1' : 'Team 2'}** has won the match!`,
-                `⭐ **Top Killer:** ${finalTopKillerDisplayName}`,
-                `🔨 **Winning Bedbreaker:** ${winBedbreakerDisplayName}`,
-                loseBedbreakerDisplayName ? `🔨 **Losing Bedbreaker:** ${loseBedbreakerDisplayName}` : null
+                `**Top Killer:** ${finalTopKillerDisplayName}`,
+                `**Winning Bedbreaker:** ${winBedbreakerDisplayName}`,
+                loseBedbreakerDisplayName ? `**Losing Bedbreaker:** ${loseBedbreakerDisplayName}` : null
               ].filter(Boolean).join('\n'))
               .setColor(0xffd700)
           ]
@@ -232,19 +232,19 @@ module.exports = {
       if (scoringChannel) {
         const winnerLines = results.filter(p => p.result.includes('Win')).map(p => {
           const eloChange = p.newElo - p.oldElo;
-          return `🏆 **${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (+${eloChange})`;
+          return `**${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (+${eloChange})`;
         }).join('\n');
 
         const loserLines = results.filter(p => p.result.includes('Loss')).map(p => {
           const eloChange = p.newElo - p.oldElo;
-          return `❌ **${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (-${Math.abs(eloChange)})`;
+          return `**${p.nickname}** — ELO: \`${p.oldElo}\` ➝ \`${p.newElo}\` (-${Math.abs(eloChange)})`;
         }).join('\n');
 
         const description = [
-          `⭐ **MVP:** **${finalTopKillerDisplayName}**`,
-          `🔨 **Winning Bedbreaker:** **${winBedbreakerDisplayName}**`,
-          loseBedbreakerDisplayName ? `🔨 **Losing Bedbreaker:** **${loseBedbreakerDisplayName}**` : null,
-          `🏅 **Winner:** **${winningTeam.toUpperCase()}**`,
+          `**MVP:** **${finalTopKillerDisplayName}**`,
+          `**Winning Bedbreaker:** **${winBedbreakerDisplayName}**`,
+          loseBedbreakerDisplayName ? `**Losing Bedbreaker:** **${loseBedbreakerDisplayName}**` : null,
+          `**Winner:** **${winningTeam.toUpperCase()}**`,
           ``,
           `__**Winning Team:**__\n${winnerLines}`,
           ``,
@@ -276,7 +276,7 @@ module.exports = {
             content: `${isUnranked ? 'Unranked • No ranked Elo or stats changed.\n' : ''}${allPlayerIds.map(id => `<@${id}>`).join(' ')}` || undefined,
             embeds: [
               new EmbedBuilder()
-                .setTitle(`📊 Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'}`)
+                .setTitle(`Game #${gameId} — ${isUnranked ? 'Unranked Results' : 'ELO Summary'}`)
                 .setDescription(description)
                 .setColor(0x3498db)
                 .setTimestamp()
@@ -305,7 +305,7 @@ module.exports = {
 
         if (msg?.content) {
           const confirmedBy = `<@${interaction.user.id}>`;
-          const updated = msg.content.replace(/📝 \*\*Status:\*\* .*/i, `📝 **Status:** Confirmed\nConfirmed by ${confirmedBy}`);
+          const updated = confirmedSubmissionText(msg.content, confirmedBy);
           await msg.edit({ content: updated }).catch(() => {});
         }
       }
@@ -324,10 +324,10 @@ module.exports = {
       await editLogEmbed(interaction.client, guild.id, gameId, MATCH_LOGS_ID, 'confirmed', logUpdateOptions);
       await editLogEmbed(interaction.client, guild.id, gameId, VERIFY_MATCH_CHANNEL_ID, 'confirmed', logUpdateOptions);
 
-      await interaction.editReply({ content: `✅ Match #${gameId} has been scored and closed.` });
+      await interaction.editReply({ content: `Match #${gameId} has been scored and closed.` });
     } catch (err) {
       console.error(`[Confirm] Error confirming #${gameId}:`, err);
-      await interaction.editReply({ content: `❌ An error occurred while confirming match #${gameId}.` });
+      await interaction.editReply({ content: `An error occurred while confirming match #${gameId}.` });
     } finally {
       activeConfirmLocks.delete(gameId);
     }

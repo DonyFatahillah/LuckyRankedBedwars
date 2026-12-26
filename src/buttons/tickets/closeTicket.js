@@ -18,9 +18,9 @@ module.exports = {
     await channel.setName(`closed-${channel.name}`);
     await channel.setParent(process.env.TICKET_ARCHIVE_ID);
 
-    await interaction.reply({ content: `🔒 Ticket closed.`, ephemeral: true });
+    await interaction.reply({ content: `Ticket closed.`, ephemeral: true });
 
     const logs = await interaction.guild.channels.fetch(process.env.TICKET_LOGS_ID);
-    logs.send(`✅ <@${interaction.user.id}> your ticket <#${channel.id}> has been closed.`);
+    logs.send(`<@${interaction.user.id}> your ticket <#${channel.id}> has been closed.`);
   }
 };

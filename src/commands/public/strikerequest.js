@@ -64,12 +64,12 @@ module.exports = {
     const playerId = playerOption?.value;
 
     if (!playerId) {
-      return interaction.respond([{ name: '❌ Please select a player first.', value: 'N/A' }]);
+      return interaction.respond([{ name: 'Please select a player first.', value: 'N/A' }]);
     }
 
     const member = await interaction.guild.members.fetch(playerId).catch(() => null);
     if (!member) {
-      return interaction.respond([{ name: '❌ Could not find that player.', value: 'N/A' }]);
+      return interaction.respond([{ name: 'Could not find that player.', value: 'N/A' }]);
     }
 
     const player = await Player.load(member);
@@ -99,7 +99,7 @@ module.exports = {
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
     if (!member) {
       return await interaction.reply({
-        content: '❌ Unable to find that player in this server.',
+        content: 'Unable to find that player in this server.',
         ephemeral: true,
       });
     }
@@ -111,7 +111,7 @@ module.exports = {
 
     if (!match) {
       return await interaction.reply({
-        content: `❌ Match \`${gameId}\` not found.`,
+        content: `Match \`${gameId}\` not found.`,
         ephemeral: true,
       });
     }
@@ -124,7 +124,7 @@ module.exports = {
     else if (team2.includes(targetUser.id)) team = 'team2';
     else {
       return await interaction.reply({
-        content: `❌ ${targetUser} was not part of match \`${gameId}\`.`,
+        content: `${targetUser} was not part of match \`${gameId}\`.`,
         ephemeral: true,
       });
     }
@@ -134,7 +134,7 @@ module.exports = {
 
     if (strikes[gameId][targetUser.id]) {
       return await interaction.reply({
-        content: `❌ A strike for ${targetUser} has already been requested in match \`${gameId}\`.`,
+        content: `A strike for ${targetUser} has already been requested in match \`${gameId}\`.`,
         ephemeral: true,
       });
     }
@@ -152,13 +152,13 @@ module.exports = {
     const strikeLogChannel = await interaction.guild.channels.fetch(process.env.STRIKE_LIST_CHANNEL_ID).catch(() => null);
     if (!strikeLogChannel) {
       return await interaction.reply({
-        content: '❌ Could not find strike log channel.',
+        content: 'Could not find strike log channel.',
         ephemeral: true,
       });
     }
 
     const embed = new EmbedBuilder()
-      .setTitle('🚨 Strike Requested')
+      .setTitle('Strike Requested')
       .setDescription([
         `**Match:** #${gameId}`,
         `**Striked:** ${username} (<@${targetUser.id}>)`,
@@ -176,14 +176,14 @@ module.exports = {
     const buttonRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`strike-vouch-${gameId}-${targetUser.id}`)
-        .setLabel('👍 Vouch')
+        .setLabel('Vouch')
         .setStyle(ButtonStyle.Success)
     );
 
     await strikeLogChannel.send({ embeds: [embed], components: [buttonRow] });
 
     await interaction.reply({
-      content: `✅ Strike request for ${username} in match \`${gameId}\` submitted.`,
+      content: `Strike request for ${username} in match \`${gameId}\` submitted.`,
       ephemeral: true,
     });
   }

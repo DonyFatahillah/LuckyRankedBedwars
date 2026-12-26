@@ -15,7 +15,7 @@ async function buildQueueStatsEmbed(channelId, userId) {
   }
 
   if (!match) {
-    return { error: "❌ You are not in an active match or this is not a match channel." };
+    return { error: "You are not in an active match or this is not a match channel." };
   }
 
   const playerIds = match.players;
@@ -34,12 +34,12 @@ async function buildQueueStatsEmbed(channelId, userId) {
   };
 
   const embed = new EmbedBuilder()
-    .setTitle(`📊 Match Stats - #${match.gameId}`)
+    .setTitle(`Match Stats - #${match.gameId}`)
     .setColor(0x00AAFF)
     .setTimestamp();
 
   const allPlayersStr = match.players.map(id => formatPlayer(id)).join('\n');
-  embed.addFields({ name: "👥 Players", value: allPlayersStr, inline: false });
+  embed.addFields({ name: "Players", value: allPlayersStr, inline: false });
 
   return { embed };
 }
@@ -62,7 +62,7 @@ module.exports = {
       await interaction.editReply({ embeds: [result.embed] });
     } catch (error) {
       console.error('[QueueStats] Error:', error);
-      await interaction.editReply("❌ An error occurred while fetching queue stats.");
+      await interaction.editReply("An error occurred while fetching queue stats.");
     }
   }
 };

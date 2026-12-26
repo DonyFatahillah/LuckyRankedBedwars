@@ -32,17 +32,17 @@ module.exports = {
       const loseBedbreaker = ['HitRate'];
 
       const allWinners = [
-        { nickname: 'Molfordan', oldElo: 1000, newElo: 1025, result: '🏆 Win', team: 'team1', name: 'Molfordan' },
-        { nickname: 'Player2', oldElo: 1050, newElo: 1070, result: '🏆 Win', team: 'team1', name: 'Steve' },
-        { nickname: 'Player3', oldElo: 980, newElo: 1005, result: '🏆 Win', team: 'team1', name: 'Alex' },
-        { nickname: 'Player4', oldElo: 1100, newElo: 1120, result: '🏆 Win', team: 'team1', name: 'Dream' }
+        { nickname: 'Molfordan', oldElo: 1000, newElo: 1025, result: 'Win', team: 'team1', name: 'Molfordan' },
+        { nickname: 'Player2', oldElo: 1050, newElo: 1070, result: 'Win', team: 'team1', name: 'Steve' },
+        { nickname: 'Player3', oldElo: 980, newElo: 1005, result: 'Win', team: 'team1', name: 'Alex' },
+        { nickname: 'Player4', oldElo: 1100, newElo: 1120, result: 'Win', team: 'team1', name: 'Dream' }
       ];
 
       const allLosers = [
-        { nickname: 'HitRate', oldElo: 1020, newElo: 995, result: '❌ Loss', team: 'team2', name: 'HitRate' },
-        { nickname: 'Player6', oldElo: 950, newElo: 935, result: '❌ Loss', team: 'team2', name: 'Herobrine' },
-        { nickname: 'Player7', oldElo: 1000, newElo: 980, result: '❌ Loss', team: 'team2', name: 'DanTDM' },
-        { nickname: 'Player8', oldElo: 1050, newElo: 1025, result: '❌ Loss', team: 'team2', name: 'Stampy' }
+        { nickname: 'HitRate', oldElo: 1020, newElo: 995, result: 'Loss', team: 'team2', name: 'HitRate' },
+        { nickname: 'Player6', oldElo: 950, newElo: 935, result: 'Loss', team: 'team2', name: 'Herobrine' },
+        { nickname: 'Player7', oldElo: 1000, newElo: 980, result: 'Loss', team: 'team2', name: 'DanTDM' },
+        { nickname: 'Player8', oldElo: 1050, newElo: 1025, result: 'Loss', team: 'team2', name: 'Stampy' }
       ];
 
       // Slice the arrays depending on the requested team size
@@ -60,12 +60,12 @@ module.exports = {
 
       // Send it
       await interaction.editReply({
-        content: `🛠️ **Canvas Debug Output (${mode} Mode)**\nEdit \`src/utils/scoreImage.js\` and run \`/debugcanvas\` again to see changes.`,
+        content: `**Canvas Debug Output (${mode} Mode)**\nEdit \`src/utils/scoreImage.js\` and run \`/debugcanvas\` again to see changes.`,
         files: [attachment]
       });
     } catch (err) {
       console.error(err);
-      await interaction.editReply(`❌ Error generating canvas: ${err.message}`);
+      await interaction.editReply(`Error generating canvas: ${err.message}`);
     }
   },
 };
